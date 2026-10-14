@@ -555,6 +555,9 @@ function getLocal<T>(key: string, defaultVal: T): T {
 function setLocal<T>(key: string, val: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(val));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sb_data_updated', { detail: { key } }));
+    }
   } catch (e) {
     console.error('LocalStorage error:', e);
   }
@@ -861,6 +864,24 @@ export const DataService = {
     return newAnn;
   },
 
+  async updateAnnouncement(id: string, updates: Partial<Announcement>): Promise<Announcement> {
+    const current = getLocal<Announcement[]>(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
+    const idx = current.findIndex((a) => a.id === id);
+    if (idx === -1) throw new Error('Announcement not found');
+    const updatedAnn = { ...current[idx], ...updates };
+    current[idx] = updatedAnn;
+    setLocal(STORAGE_KEYS.ANNOUNCEMENTS, [...current]);
+
+    if (isConfigured && supabase) {
+      try {
+        await supabase.from('announcements').update(updates).eq('id', id);
+      } catch (err) {
+        console.warn('Supabase updateAnnouncement failed', err);
+      }
+    }
+    return updatedAnn;
+  },
+
   async deleteAnnouncement(id: string): Promise<boolean> {
     const current = getLocal<Announcement[]>(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
     const updated = current.filter((a) => a.id !== id);
@@ -911,6 +932,24 @@ export const DataService = {
       }
     }
     return newMember;
+  },
+
+  async updateCommitteeMember(id: string, updates: Partial<CommitteeMember>): Promise<CommitteeMember> {
+    const current = getLocal<CommitteeMember[]>(STORAGE_KEYS.COMMITTEE, DEFAULT_COMMITTEE);
+    const idx = current.findIndex((m) => m.id === id);
+    if (idx === -1) throw new Error('Member not found');
+    const updatedMember = { ...current[idx], ...updates };
+    current[idx] = updatedMember;
+    setLocal(STORAGE_KEYS.COMMITTEE, [...current]);
+
+    if (isConfigured && supabase) {
+      try {
+        await supabase.from('committee_members').update(updates).eq('id', id);
+      } catch (err) {
+        console.warn('Supabase updateCommitteeMember failed', err);
+      }
+    }
+    return updatedMember;
   },
 
   async deleteCommitteeMember(id: string): Promise<boolean> {

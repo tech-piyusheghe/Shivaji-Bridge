@@ -15,7 +15,7 @@ import {
   MapPin,
   Clock
 } from 'lucide-react';
-import { EventItem, GalleryImage, Announcement, CommitteeMember } from '../types';
+import { EventItem, GalleryImage, Announcement, CommitteeMember, WebsiteSettings } from '../types';
 import { ActivityCard } from '../components/ActivityCard';
 import { EventDetailModal } from '../components/EventDetailModal';
 
@@ -26,6 +26,7 @@ interface HomePageProps {
   committee: CommitteeMember[];
   onNavigate: (page: string) => void;
   onOpenLightbox: (image: GalleryImage) => void;
+  settings?: WebsiteSettings;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -35,6 +36,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   committee,
   onNavigate,
   onOpenLightbox,
+  settings,
 }) => {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -68,19 +70,26 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Main Heading */}
             <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight sm:leading-snug text-white font-devanagari drop-shadow-md">
-              श्री छत्रपती शिवाजी ब्रिगेड <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-saffron-400 to-amber-200">
-                समाजसेवी संघटना, नागपूर
-              </span>
+              {settings?.hero_title ? (
+                <span>{settings.hero_title}</span>
+              ) : (
+                <>
+                  श्री छत्रपती शिवाजी ब्रिगेड <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-saffron-400 to-amber-200">
+                    {settings?.organization_name ? settings.organization_name.replace('श्री छत्रपती शिवाजी ब्रिगेड', '').trim() || 'समाजसेवी संघटना, नागपूर' : 'समाजसेवी संघटना, नागपूर'}
+                  </span>
+                </>
+              )}
             </h1>
 
             {/* Tagline */}
             <p className="mt-4 text-base sm:text-xl font-semibold text-amber-100 max-w-2xl leading-relaxed">
-              “समाजसेवा, संस्कृती, एकता आणि जनकल्याण!”
+              {settings?.tagline ? `“${settings.tagline.replace(/^["“]|["”]$/g, '')}”` : '“समाजसेवा, संस्कृती, एकता आणि जनकल्याण!”'}
             </p>
 
             <p className="mt-2 text-xs sm:text-sm text-stone-300 max-w-xl leading-relaxed">
-              छत्रपती शिवाजी महाराजांच्या स्वराज्याच्या आणि लोककल्याणकारी विचारांतून प्रेरित होऊन सलग १७ वर्षांपासून नागपुरात भव्य सांस्कृतिक व समाजोपयोगी उपक्रम.
+              {settings?.hero_subtitle ||
+                'छत्रपती शिवाजी महाराजांच्या स्वराज्याच्या आणि लोककल्याणकारी विचारांतून प्रेरित होऊन सलग १७ वर्षांपासून नागपुरात भव्य सांस्कृतिक व समाजोपयोगी उपक्रम.'}
             </p>
 
             {/* 3 Action Buttons */}
@@ -114,19 +123,27 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="relative z-10 bg-black/40 backdrop-blur-md border-t border-white/10 py-4">
           <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div className="p-2">
-              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">१७+ वर्षे</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">
+                {settings?.garba_years || '१७+ वर्षे'}
+              </div>
               <div className="text-[11px] sm:text-xs text-stone-300 font-medium">भव्य गरबा परंपरा</div>
             </div>
             <div className="p-2">
-              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">३+ वर्षे</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">
+                {settings?.dahi_handi_years || '३+ वर्षे'}
+              </div>
               <div className="text-[11px] sm:text-xs text-stone-300 font-medium">भव्य दहीहंडी उत्सव</div>
             </div>
             <div className="p-2">
-              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">५००+</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">
+                {settings?.total_volunteers || '५००+'}
+              </div>
               <div className="text-[11px] sm:text-xs text-stone-300 font-medium">सक्रिय निष्ठावंत स्वयंसेवक</div>
             </div>
             <div className="p-2">
-              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">१५,०००+</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-amber-300 font-devanagari">
+                {settings?.total_beneficiaries || '१५,०००+'}
+              </div>
               <div className="text-[11px] sm:text-xs text-stone-300 font-medium">लाभार्थी नागरिक व समाज</div>
             </div>
           </div>
@@ -182,15 +199,17 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
 
               <h2 className="text-2xl sm:text-3xl font-extrabold text-maroon-900 leading-snug">
-                श्री छत्रपती शिवाजी ब्रिगेड — नागपूरचे सामाजिक ऊर्जास्थान
+                {settings?.about_history_heading || 'श्री छत्रपती शिवाजी ब्रिगेड — नागपूरचे सामाजिक ऊर्जास्थान'}
               </h2>
 
-              <p className="text-stone-700 text-sm leading-relaxed font-devanagari">
-                छत्रपती शिवाजी महाराज हे केवळ एका कालखंडाचे राजे नव्हते, तर ते लोककल्याणकारी स्वराज्याचे विचारवंत होते. त्यांच्या याच प्रेरणेतून नागपुरात युवक आणि नागरिकांना एकत्र आणून समाजहिताची कामे करण्यासाठी <strong>श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना</strong> स्थापन झाली.
+              <p className="text-stone-700 text-sm leading-relaxed font-devanagari whitespace-pre-line">
+                {settings?.about_history_p1 ||
+                  'छत्रपती शिवाजी महाराज हे केवळ एका कालखंडाचे राजे नव्हते, तर ते लोककल्याणकारी स्वराज्याचे विचारवंत होते. त्यांच्या याच प्रेरणेतून नागपुरात युवक आणि नागरिकांना एकत्र आणून समाजहिताची कामे करण्यासाठी श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना स्थापन झाली.'}
               </p>
 
-              <p className="text-stone-700 text-sm leading-relaxed font-devanagari">
-                संघटना गेल्या १७ वर्षांपासून भव्य गरबा महोत्सव, दहीहंडी, रक्तदान शिबिरे, वृक्षारोपण आणि गरजू विद्यार्थ्यांसाठी शैक्षणिक मदत यांसारखे अनेक उपक्रम कोणताही राजकीय स्वार्थ न ठेवता सातत्याने राबवत आहे.
+              <p className="text-stone-700 text-sm leading-relaxed font-devanagari whitespace-pre-line">
+                {settings?.about_history_p2 ||
+                  'संघटना गेल्या १७ वर्षांपासून भव्य गरबा महोत्सव, दहीहंडी, रक्तदान शिबिरे, वृक्षारोपण आणि गरजू विद्यार्थ्यांसाठी शैक्षणिक मदत यांसारखे अनेक उपक्रम कोणताही राजकीय स्वार्थ न ठेवता सातत्याने राबवत आहे.'}
               </p>
 
               {/* 3 Key Pillars */}
@@ -199,7 +218,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div className="w-8 h-8 rounded-lg bg-saffron-100 text-saffron-600 flex items-center justify-center font-bold mb-2">
                     <Droplets className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-xs text-stone-900">समाजसेवा</h3>
+                  <h3 className="font-bold text-xs text-stone-900">
+                    {settings?.about_tag1 || 'समाजसेवा'}
+                  </h3>
                   <p className="text-[11px] text-stone-500 mt-0.5">रक्तदान, वैद्यकीय मदत आणि अन्नदान</p>
                 </div>
 
@@ -207,7 +228,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold mb-2">
                     <Award className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-xs text-stone-900">सांस्कृतिक जतन</h3>
+                  <h3 className="font-bold text-xs text-stone-900">
+                    {settings?.about_tag2 || 'सांस्कृतिक जतन'}
+                  </h3>
                   <p className="text-[11px] text-stone-500 mt-0.5">गरबा, दहीहंडी, शिवजयंती व उत्सव</p>
                 </div>
 
@@ -215,7 +238,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold mb-2">
                     <TreePine className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-xs text-stone-900">पर्यावरण रक्षण</h3>
+                  <h3 className="font-bold text-xs text-stone-900">
+                    {settings?.about_tag3 || 'पर्यावरण रक्षण'}
+                  </h3>
                   <p className="text-[11px] text-stone-500 mt-0.5">वृक्षारोपण व जलसंधारण मोहीम</p>
                 </div>
               </div>
@@ -247,7 +272,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div className="mt-5 pt-4 border-t border-white/20 flex items-center justify-around text-xs">
                   <div>
                     <div className="font-bold text-amber-300">मुख्यालय</div>
-                    <div className="text-[11px] text-stone-200">पारडी, नागपूर</div>
+                    <div className="text-[11px] text-stone-200">
+                      {settings?.office_address ? settings.office_address.split(',')[0] + ', नागपूर' : 'पारडी, नागपूर'}
+                    </div>
                   </div>
                   <div className="h-6 w-px bg-white/20"></div>
                   <div>

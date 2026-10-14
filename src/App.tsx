@@ -101,6 +101,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadAllData();
+    const handleDataUpdate = () => {
+      loadAllData();
+    };
+    window.addEventListener('sb_data_updated', handleDataUpdate);
+    window.addEventListener('storage', handleDataUpdate);
+    return () => {
+      window.removeEventListener('sb_data_updated', handleDataUpdate);
+      window.removeEventListener('storage', handleDataUpdate);
+    };
   }, [loadAllData]);
 
   // Handle page navigation
@@ -191,6 +200,7 @@ export const App: React.FC = () => {
       default:
         return (
           <HomePage
+            settings={settings}
             events={events}
             galleryImages={galleryImages}
             announcements={announcements}
@@ -213,6 +223,7 @@ export const App: React.FC = () => {
       {!isAdminView && (
         <>
           <Navbar
+            settings={settings}
             currentPage={currentPage}
             onNavigate={handleNavigate}
             pendingInquiriesCount={pendingInquiriesCount}
@@ -231,7 +242,7 @@ export const App: React.FC = () => {
       <main className="flex-1">{renderContent()}</main>
 
       {/* Footer (hidden in admin view) */}
-      {!isAdminView && <Footer onNavigate={handleNavigate} />}
+      {!isAdminView && <Footer settings={settings} onNavigate={handleNavigate} />}
 
       {/* Mobile-First Bottom Floating Thumb Navigation */}
       {!isAdminView && (

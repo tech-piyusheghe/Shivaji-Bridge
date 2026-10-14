@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Menu, X, Phone, UserCircle, HeartHandshake, ChevronRight, MessageCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { WebsiteSettings } from '../types';
 
 interface NavbarProps {
   currentPage: string;
   onNavigate: (page: string) => void;
   pendingInquiriesCount?: number;
+  settings?: WebsiteSettings;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, pendingInquiriesCount }) => {
+export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, pendingInquiriesCount, settings }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { isAdmin } = useAuth();
 
@@ -30,6 +32,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, pending
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const displayPhone = settings?.contact_phone || '+91 98765 43210';
+  const cleanPhone = displayPhone.replace(/\D/g, '');
+  const displayWhatsApp = settings?.whatsapp_number || '919876543210';
+
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-sm border-b border-amber-100">
       {/* Top Saffron Header Strip */}
@@ -39,20 +45,20 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, pending
             <span className="bg-amber-400 text-maroon-950 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">
               नागपूर
             </span>
-            <span className="truncate hidden sm:inline">॥ जय भवानी जय शिवाजी ॥ समाजसेवा, संस्कृती आणि जनकल्याण</span>
+            <span className="truncate hidden sm:inline">॥ जय भवानी जय शिवाजी ॥ {settings?.tagline || 'समाजसेवा, संस्कृती आणि जनकल्याण'}</span>
             <span className="truncate sm:hidden">॥ जय भवानी जय शिवाजी ॥</span>
           </div>
 
           <div className="flex items-center space-x-4">
             <a
-              href="tel:+919876543210"
+              href={`tel:${cleanPhone}`}
               className="flex items-center space-x-1 hover:text-amber-200 transition-colors"
             >
               <Phone className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">+91 98765 43210</span>
+              <span className="hidden md:inline">{displayPhone}</span>
             </a>
             <a
-              href="https://wa.me/919876543210"
+              href={`https://wa.me/${displayWhatsApp}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center space-x-1 text-emerald-300 hover:text-emerald-100 transition-colors"

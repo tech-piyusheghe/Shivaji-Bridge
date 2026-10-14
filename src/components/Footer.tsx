@@ -1,15 +1,25 @@
 import React from 'react';
 import { Phone, Mail, MapPin, Heart, MessageCircle, ChevronRight, Lock } from 'lucide-react';
+import { WebsiteSettings } from '../types';
 
 interface FooterProps {
   onNavigate: (page: string) => void;
+  settings?: WebsiteSettings;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({ onNavigate, settings }) => {
   const handleNav = (page: string) => {
     onNavigate(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const displayTagline = settings?.footer_tagline || settings?.tagline || '“स्वराज्याच्या प्रेरणेतून, समाजसेवेच्या वाटेवर!”';
+  const displayOrgName = settings?.organization_name || 'श्री छत्रपती शिवाजी ब्रिगेड';
+  const displayPhone = settings?.contact_phone || '+91 98765 43210';
+  const cleanPhone = displayPhone.replace(/\D/g, '');
+  const displayEmail = settings?.contact_email || 'info@shivajibrigadenagpur.org';
+  const displayAddress = settings?.office_address || 'पारडी, नागपूर, महाराष्ट्र - ४४००३५';
+  const displayWhatsApp = settings?.whatsapp_number || '919876543210';
 
   return (
     <footer className="bg-gradient-to-b from-maroon-900 to-maroon-950 text-amber-50 pt-12 pb-24 md:pb-12 border-t-4 border-saffron-500">
@@ -17,7 +27,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         {/* Main Tagline Banner */}
         <div className="bg-gradient-to-r from-saffron-600 via-amber-500 to-saffron-600 p-6 rounded-2xl shadow-xl text-center mb-10 text-white border border-amber-300/30">
           <div className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-wide drop-shadow-sm font-devanagari">
-            “स्वराज्याच्या प्रेरणेतून, समाजसेवेच्या वाटेवर!”
+            {displayTagline}
           </div>
           <p className="text-amber-100 text-xs sm:text-sm mt-1.5 font-medium">
             छत्रपती शिवाजी महाराजांच्या लोककल्याणकारी विचारांचे पाईक होऊन नागपूरच्या सेवेत अविरत कार्यरत.
@@ -35,7 +45,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 className="w-12 h-12 rounded-full border-2 border-amber-400 shadow-md"
               />
               <div>
-                <h3 className="font-extrabold text-base text-white">श्री छत्रपती शिवाजी ब्रिगेड</h3>
+                <h3 className="font-extrabold text-base text-white">{displayOrgName}</h3>
                 <p className="text-xs text-saffron-300 font-medium">समाजसेवी संघटना, नागपूर</p>
               </div>
             </div>
@@ -110,11 +120,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <ul className="space-y-2 text-stone-300 text-xs">
               <li className="flex items-center space-x-1.5">
                 <span className="text-saffron-400">🚩</span>
-                <span>भव्य गरबा महोत्सव (१७ वर्षे)</span>
+                <span>भव्य गरबा महोत्सव ({settings?.garba_years || '१७ वर्षे'})</span>
               </li>
               <li className="flex items-center space-x-1.5">
                 <span className="text-saffron-400">🚩</span>
-                <span>भव्य दहीहंडी उत्सव (३ वर्षे)</span>
+                <span>भव्य दहीहंडी उत्सव ({settings?.dahi_handi_years || '३ वर्षे'})</span>
               </li>
               <li className="flex items-center space-x-1.5">
                 <span className="text-saffron-400">🚩</span>
@@ -144,15 +154,27 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <div className="space-y-3 text-stone-300 text-xs">
               <div className="flex items-start space-x-2">
                 <MapPin className="w-4 h-4 text-saffron-400 shrink-0 mt-0.5" />
-                <span>मुख्यालय: पारडी, नागपूर, महाराष्ट्र - ४४००३५</span>
+                <span>मुख्यालय: {displayAddress}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <Phone className="w-4 h-4 text-saffron-400 shrink-0" />
-                <a href="tel:+919876543210" className="hover:text-amber-300">+91 98765 43210 / +91 91234 56789</a>
+                <div className="space-x-1">
+                  <a href={`tel:${cleanPhone}`} className="hover:text-amber-300 font-medium">
+                    {displayPhone}
+                  </a>
+                  {settings?.contact_phone_alt && (
+                    <>
+                      <span>/</span>
+                      <a href={`tel:${settings.contact_phone_alt.replace(/\D/g, '')}`} className="hover:text-amber-300 font-medium">
+                        {settings.contact_phone_alt}
+                      </a>
+                    </>
+                  )}
+                </div>
               </div>
               <div className="flex items-center space-x-2">
                 <Mail className="w-4 h-4 text-saffron-400 shrink-0" />
-                <a href="mailto:info@shivajibrigadenagpur.org" className="hover:text-amber-300">info@shivajibrigadenagpur.org</a>
+                <a href={`mailto:${displayEmail}`} className="hover:text-amber-300">{displayEmail}</a>
               </div>
 
               {/* Social Media Icons */}
@@ -160,7 +182,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <div className="text-[11px] text-amber-200/80 mb-1.5 font-semibold">सोशल मीडियावर जोडा:</div>
                 <div className="flex items-center space-x-2.5">
                   <a
-                    href="https://facebook.com"
+                    href={settings?.facebook_url || "https://facebook.com"}
                     target="_blank"
                     rel="noreferrer"
                     className="w-8 h-8 rounded-full bg-maroon-800 hover:bg-blue-600 flex items-center justify-center text-white transition-colors"
@@ -171,7 +193,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     </svg>
                   </a>
                   <a
-                    href="https://instagram.com"
+                    href={settings?.instagram_url || "https://instagram.com"}
                     target="_blank"
                     rel="noreferrer"
                     className="w-8 h-8 rounded-full bg-maroon-800 hover:bg-pink-600 flex items-center justify-center text-white transition-colors"
@@ -182,7 +204,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     </svg>
                   </a>
                   <a
-                    href="https://youtube.com"
+                    href={settings?.youtube_url || "https://youtube.com"}
                     target="_blank"
                     rel="noreferrer"
                     className="w-8 h-8 rounded-full bg-maroon-800 hover:bg-red-600 flex items-center justify-center text-white transition-colors"
@@ -193,7 +215,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     </svg>
                   </a>
                   <a
-                    href="https://wa.me/919876543210"
+                    href={`https://wa.me/${displayWhatsApp}`}
                     target="_blank"
                     rel="noreferrer"
                     className="w-8 h-8 rounded-full bg-maroon-800 hover:bg-emerald-600 flex items-center justify-center text-white transition-colors"

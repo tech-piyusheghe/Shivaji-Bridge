@@ -37,7 +37,10 @@ import {
   Shield,
   BookOpen,
   FileText,
-  Target
+  Target,
+  Pencil,
+  Edit,
+  X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DataService, resetToDefaultData } from '../services/dataService';
@@ -137,6 +140,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     photo_url: '/images/logo.jpg',
   });
 
+  // Editing Modals State
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [editingMember, setEditingMember] = useState<CommitteeMember | null>(null);
+  const [editingPhoto, setEditingPhoto] = useState<GalleryImage | null>(null);
+  const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
+
   // Handle local image file selection with instant base64 preview
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -146,6 +155,39 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         const base64 = reader.result as string;
         setPhotoPreview(base64);
         setNewPhoto((prev) => ({ ...prev, image_url: base64 }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleEditEventFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editingEvent) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditingEvent((prev) => (prev ? { ...prev, image_url: reader.result as string } : null));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleEditMemberPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editingMember) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditingMember((prev) => (prev ? { ...prev, photo_url: reader.result as string } : null));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleEditPhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editingPhoto) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditingPhoto((prev) => (prev ? { ...prev, image_url: reader.result as string } : null));
       };
       reader.readAsDataURL(file);
     }
@@ -303,12 +345,51 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     onRefreshData();
   };
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await DataService.updateSettings(settingsForm);
+  const handleSaveSettings = async (e?: React.SyntheticEvent) => {
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
+    const updated = await DataService.updateSettings(settingsForm);
+    setSettingsForm(updated);
     setSettingsSaved(true);
     setTimeout(() => setSettingsSaved(false), 3000);
     onRefreshData();
+  };
+
+  const handleUpdateEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEvent) return;
+    await DataService.updateEvent(editingEvent.id, editingEvent);
+    setEditingEvent(null);
+    onRefreshData();
+    alert('उपक्रमाची माहिती यशस्वीरीत्या अद्ययावत झाली!');
+  };
+
+  const handleUpdateMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMember) return;
+    await DataService.updateCommitteeMember(editingMember.id, editingMember);
+    setEditingMember(null);
+    onRefreshData();
+    alert('कार्यकारणी सदस्याची माहिती यशस्वीरीत्या अद्ययावत झाली!');
+  };
+
+  const handleUpdatePhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPhoto) return;
+    await DataService.updateGalleryImage(editingPhoto.id, editingPhoto);
+    setEditingPhoto(null);
+    onRefreshData();
+    alert('गॅलरी फोटोची माहिती यशस्वीरीत्या अद्ययावत झाली!');
+  };
+
+  const handleUpdateAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAnnouncement) return;
+    await DataService.updateAnnouncement(editingAnnouncement.id, editingAnnouncement);
+    setEditingAnnouncement(null);
+    onRefreshData();
+    alert('सूचना यशस्वीरीत्या अद्ययावत झाली!');
   };
 
   const handleResetData = () => {
@@ -1412,13 +1493,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   >
                     <div className="relative aspect-square w-full overflow-hidden bg-stone-200">
                       <img src={img.image_url} alt={img.title} className="w-full h-full object-cover" />
-                      <button
-                        onClick={() => handleDeletePhoto(img.id)}
-                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600 text-white opacity-80 hover:opacity-100 transition-opacity shadow"
-                        title="हटवा"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="absolute top-2 right-2 flex items-center space-x-1">
+                        <button
+                          onClick={() => setEditingPhoto(img)}
+                          className="p-1.5 rounded-lg bg-amber-500 text-white opacity-90 hover:opacity-100 transition-opacity shadow"
+                          title="माहिती संपादित करा"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeletePhoto(img.id)}
+                          className="p-1.5 rounded-lg bg-rose-600 text-white opacity-90 hover:opacity-100 transition-opacity shadow"
+                          title="हटवा"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="p-2.5">
@@ -1565,13 +1655,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       <div className="text-xs text-stone-500">{evt.date_text} • {evt.location}</div>
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDeleteEvent(evt.id)}
-                    className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                    title="हटवा"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingEvent(evt)}
+                      className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      title="माहिती संपादित करा"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteEvent(evt.id)}
+                      className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      title="हटवा"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1941,9 +2042,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       <div className="font-bold text-xs text-stone-900">{m.name}</div>
                       <div className="text-[11px] text-saffron-600 font-medium">{m.designation}</div>
                     </div>
-                    <button onClick={() => handleDeleteMember(m.id)} className="text-rose-600 p-1">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center space-x-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditingMember(m)}
+                        className="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg transition-colors"
+                        title="माहिती संपादित करा"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMember(m.id)}
+                        className="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition-colors"
+                        title="हटवा"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1995,9 +2111,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <div className="font-bold text-xs text-stone-900">{a.title}</div>
                     <div className="text-[11px] text-stone-500">{a.content}</div>
                   </div>
-                  <button onClick={() => handleDeleteAnnouncement(a.id)} className="text-rose-600 p-1">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center space-x-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingAnnouncement(a)}
+                      className="text-amber-600 hover:bg-amber-50 p-1.5 rounded-lg transition-colors"
+                      title="माहिती संपादित करा"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAnnouncement(a.id)}
+                      className="text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition-colors"
+                      title="हटवा"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -2358,83 +2489,216 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 )}
               </div>
 
-              <form onSubmit={handleSaveSettings} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">संस्थेचे नाव</label>
-                    <input
-                      type="text"
-                      value={settingsForm.organization_name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, organization_name: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">मुख्य घोषवाक्य (Tagline)</label>
-                    <input
-                      type="text"
-                      value={settingsForm.tagline}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, tagline: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                    />
+              <form onSubmit={handleSaveSettings} className="space-y-6">
+                {/* 1. Brand & Hero Section */}
+                <div className="bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200/80 space-y-3">
+                  <h3 className="font-extrabold text-xs text-maroon-900 uppercase tracking-wider flex items-center space-x-1.5">
+                    <Shield className="w-3.5 h-3.5 text-saffron-600" />
+                    <span>१. मुख्य ओळख, मथळा व ब्रीदवाक्य (Branding & Hero)</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">संस्थेचे पूर्ण नाव</label>
+                      <input
+                        type="text"
+                        value={settingsForm.organization_name || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, organization_name: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">मुख्य घोषवाक्य (Tagline)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.tagline || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, tagline: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">होमपेज मुख्य मथळा (Hero Title)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.hero_title || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, hero_title: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">होमपेज उपशीर्षक (Hero Subtitle)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.hero_subtitle || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, hero_subtitle: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">तळटीप घोषवाक्य (Footer Tagline)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.footer_tagline || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, footer_tagline: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">फोन नंबर</label>
-                    <input
-                      type="text"
-                      value={settingsForm.contact_phone}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, contact_phone: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">ई-मेल</label>
-                    <input
-                      type="text"
-                      value={settingsForm.contact_email}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, contact_email: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">व्हॉट्सॲप नंबर</label>
-                    <input
-                      type="text"
-                      value={settingsForm.whatsapp_number}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_number: e.target.value })}
-                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                    />
+                {/* 2. Key Stats & Milestones */}
+                <div className="bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200/80 space-y-3">
+                  <h3 className="font-extrabold text-xs text-maroon-900 uppercase tracking-wider flex items-center space-x-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>२. महत्त्वाची आकडेवारी व यशोगाथा (Key Statistics & Tradition)</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">गरबा परंपरा</label>
+                      <input
+                        type="text"
+                        value={settingsForm.garba_years || ''}
+                        placeholder="उदा. १७ वर्षांची परंपरा"
+                        onChange={(e) => setSettingsForm({ ...settingsForm, garba_years: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">दहीहंडी परंपरा</label>
+                      <input
+                        type="text"
+                        value={settingsForm.dahi_handi_years || ''}
+                        placeholder="उदा. ३ वर्षांची परंपरा"
+                        onChange={(e) => setSettingsForm({ ...settingsForm, dahi_handi_years: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">सक्रिय स्वयंसेवक</label>
+                      <input
+                        type="text"
+                        value={settingsForm.total_volunteers || ''}
+                        placeholder="उदा. ५००+"
+                        onChange={(e) => setSettingsForm({ ...settingsForm, total_volunteers: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">लाभार्थी नागरिक</label>
+                      <input
+                        type="text"
+                        value={settingsForm.total_beneficiaries || ''}
+                        placeholder="उदा. १५,०००+"
+                        onChange={(e) => setSettingsForm({ ...settingsForm, total_beneficiaries: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-stone-700 mb-1">कार्यालय पत्ता</label>
-                  <input
-                    type="text"
-                    value={settingsForm.office_address}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, office_address: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
-                  />
+                {/* 3. Contact Info */}
+                <div className="bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200/80 space-y-3">
+                  <h3 className="font-extrabold text-xs text-maroon-900 uppercase tracking-wider flex items-center space-x-1.5">
+                    <Phone className="w-3.5 h-3.5 text-saffron-600" />
+                    <span>३. संपर्क तपशील व पत्ता (Contact Information)</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">मुख्य फोन नंबर</label>
+                      <input
+                        type="text"
+                        value={settingsForm.contact_phone || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, contact_phone: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">पर्यायी फोन नंबर</label>
+                      <input
+                        type="text"
+                        value={settingsForm.contact_phone_alt || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, contact_phone_alt: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">अधिकृत ई-मेल</label>
+                      <input
+                        type="text"
+                        value={settingsForm.contact_email || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, contact_email: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">व्हॉट्सॲप नंबर</label>
+                      <input
+                        type="text"
+                        value={settingsForm.whatsapp_number || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_number: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-4">
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">कार्यालय पत्ता</label>
+                      <input
+                        type="text"
+                        value={settingsForm.office_address || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, office_address: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Social Links */}
+                <div className="bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200/80 space-y-3">
+                  <h3 className="font-extrabold text-xs text-maroon-900 uppercase tracking-wider flex items-center space-x-1.5">
+                    <MessageCircle className="w-3.5 h-3.5 text-saffron-600" />
+                    <span>४. सोशल मीडिया लिंक्स (Social Media)</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Facebook URL</label>
+                      <input
+                        type="text"
+                        value={settingsForm.facebook_url || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, facebook_url: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Instagram URL</label>
+                      <input
+                        type="text"
+                        value={settingsForm.instagram_url || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, instagram_url: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">YouTube URL</label>
+                      <input
+                        type="text"
+                        value={settingsForm.youtube_url || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, youtube_url: e.target.value })}
+                        className="w-full px-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex items-center space-x-3 pt-2">
                   <button
                     type="submit"
-                    className="bg-saffron-600 text-white font-bold text-xs py-2.5 px-6 rounded-xl hover:bg-saffron-700 flex items-center space-x-1.5"
+                    className="bg-saffron-600 text-white font-bold text-xs py-2.5 px-6 rounded-xl hover:bg-saffron-700 flex items-center space-x-1.5 shadow-md hover:shadow-lg transition-all"
                   >
                     <Save className="w-4 h-4" />
-                    <span>सेटिंग्ज जतन करा</span>
+                    <span>सर्व सेटिंग्ज जतन करा</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleResetData}
-                    className="bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs py-2.5 px-4 rounded-xl flex items-center space-x-1"
+                    className="bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs py-2.5 px-4 rounded-xl flex items-center space-x-1 transition-colors"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>डिफॉल्ट डेटा रिसेट करा</span>
@@ -2465,6 +2729,506 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           </div>
         )}
       </div>
+
+      {/* =========================================================================
+          EDIT MODAL 1: EVENT
+          ========================================================================= */}
+      {editingEvent && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 my-8 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                  <Pencil className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-maroon-900">उपक्रमाची माहिती संपादित करा</h3>
+                  <p className="text-xs text-stone-500">बदल केलेले तपशील मुख्य वेबसाइटवर त्वरित लागू होतील</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingEvent(null)}
+                className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateEvent} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">उपक्रमाचे नाव / शीर्षक *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingEvent.title}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, title: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">वर्ग (Category)</label>
+                  <select
+                    value={editingEvent.category}
+                    onChange={(e) =>
+                      setEditingEvent({ ...editingEvent, category: e.target.value as EventItem['category'] })
+                    }
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  >
+                    <option value="garba">गरबा</option>
+                    <option value="dahi_handi">दहीहंडी</option>
+                    <option value="social_service">समाजसेवा</option>
+                    <option value="blood_donation">रक्तदान</option>
+                    <option value="tree_plantation">वृक्षारोपण</option>
+                    <option value="cultural">सांस्कृतिक</option>
+                    <option value="other">इतर</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">वर्ग नाव (Label)</label>
+                  <input
+                    type="text"
+                    value={editingEvent.category_label || ''}
+                    placeholder="उदा. उत्सव व संस्कृती"
+                    onChange={(e) => setEditingEvent({ ...editingEvent, category_label: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">परंपरा</label>
+                  <input
+                    type="text"
+                    value={editingEvent.tradition_years || ''}
+                    placeholder="उदा. १७ वर्षांची परंपरा"
+                    onChange={(e) => setEditingEvent({ ...editingEvent, tradition_years: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">दिनांक / काळ</label>
+                  <input
+                    type="text"
+                    value={editingEvent.date_text}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, date_text: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">स्थळ</label>
+                  <input
+                    type="text"
+                    value={editingEvent.location}
+                    onChange={(e) => setEditingEvent({ ...editingEvent, location: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">थोडक्यात वर्णन *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingEvent.short_desc}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, short_desc: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">सविस्तर माहिती ('अधिक वाचा' साठी)</label>
+                <textarea
+                  rows={4}
+                  value={editingEvent.full_desc}
+                  onChange={(e) => setEditingEvent({ ...editingEvent, full_desc: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-devanagari"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">उपक्रमाचा फोटो</label>
+                <div className="flex items-center space-x-3 mb-2">
+                  {editingEvent.image_url && (
+                    <img
+                      src={editingEvent.image_url}
+                      alt=""
+                      className="w-16 h-12 rounded-lg object-cover border border-stone-200"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditEventFileChange}
+                    className="text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-saffron-50 file:text-saffron-700 hover:file:bg-saffron-100"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={editingEvent.image_url}
+                  placeholder="किंवा थेट फोटो लिंक द्या..."
+                  onChange={(e) => setEditingEvent({ ...editingEvent, image_url: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingEvent(null)}
+                  className="px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 rounded-xl transition"
+                >
+                  रद्द करा
+                </button>
+                <button
+                  type="submit"
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition"
+                >
+                  बदल जतन करा
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          EDIT MODAL 2: COMMITTEE MEMBER
+          ========================================================================= */}
+      {editingMember && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                  <Pencil className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-maroon-900">कार्यकारणी सदस्य संपादन</h3>
+                  <p className="text-xs text-stone-500">सदस्याचे नाव, पद व छायाचित्र बदला</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingMember(null)}
+                className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateMember} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">पूर्ण नाव *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingMember.name}
+                  onChange={(e) => setEditingMember({ ...editingMember, name: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">पद (Designation) *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingMember.designation}
+                    onChange={(e) => setEditingMember({ ...editingMember, designation: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">विभाग</label>
+                  <select
+                    value={editingMember.role_category}
+                    onChange={(e) =>
+                      setEditingMember({
+                        ...editingMember,
+                        role_category: e.target.value as CommitteeMember['role_category'],
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  >
+                    <option value="core">मुख्य कार्यकारणी</option>
+                    <option value="director">संचालक मंडळ</option>
+                    <option value="youth">युवा आघाडी</option>
+                    <option value="women">महिला आघाडी</option>
+                    <option value="advisory">सल्लागार समिती</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">संपर्क क्रमांक (पर्यायी)</label>
+                <input
+                  type="text"
+                  value={editingMember.phone || ''}
+                  placeholder="उदा. +91 98765 43210"
+                  onChange={(e) => setEditingMember({ ...editingMember, phone: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">छायाचित्र (Photo)</label>
+                <div className="flex items-center space-x-3 mb-2">
+                  {editingMember.photo_url && (
+                    <img
+                      src={editingMember.photo_url}
+                      alt=""
+                      className="w-12 h-12 rounded-full object-cover border border-stone-200"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditMemberPhotoChange}
+                    className="text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-saffron-50 file:text-saffron-700 hover:file:bg-saffron-100"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={editingMember.photo_url || ''}
+                  placeholder="किंवा फोटो लिंक..."
+                  onChange={(e) => setEditingMember({ ...editingMember, photo_url: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingMember(null)}
+                  className="px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 rounded-xl transition"
+                >
+                  रद्द करा
+                </button>
+                <button
+                  type="submit"
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition"
+                >
+                  बदल जतन करा
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          EDIT MODAL 3: GALLERY PHOTO
+          ========================================================================= */}
+      {editingPhoto && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                  <Pencil className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-maroon-900">गॅलरी फोटो संपादन</h3>
+                  <p className="text-xs text-stone-500">फोटोचे शीर्षक, वर्ग व छायाचित्र बदला</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPhoto(null)}
+                className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdatePhoto} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">फोटोचे शीर्षक *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPhoto.title}
+                  onChange={(e) => setEditingPhoto({ ...editingPhoto, title: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">विभाग / उत्सव</label>
+                  <select
+                    value={editingPhoto.category}
+                    onChange={(e) => {
+                      const cat = e.target.value as GalleryImage['category'];
+                      const labels: Record<string, string> = {
+                        garba: 'गरबा महोत्सव',
+                        'dahi-handi': 'दहीहंडी उत्सव',
+                        'blood-donation': 'रक्तदान शिबिर',
+                        'tree-plantation': 'वृक्षारोपण',
+                        community: 'सामूहिक सोहळे',
+                      };
+                      setEditingPhoto({ ...editingPhoto, category: cat, category_label: labels[cat] || cat });
+                    }}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  >
+                    <option value="garba">गरबा महोत्सव</option>
+                    <option value="dahi-handi">दहीहंडी उत्सव</option>
+                    <option value="blood-donation">रक्तदान शिबिर</option>
+                    <option value="tree-plantation">वृक्षारोपण</option>
+                    <option value="community">सामूहिक सोहळे</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">वर्ष</label>
+                  <input
+                    type="text"
+                    value={editingPhoto.year || ''}
+                    placeholder="उदा. २०२४"
+                    onChange={(e) => setEditingPhoto({ ...editingPhoto, year: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">तपशील (वर्णन)</label>
+                <textarea
+                  rows={2}
+                  value={editingPhoto.description || ''}
+                  onChange={(e) => setEditingPhoto({ ...editingPhoto, description: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-devanagari"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">छायाचित्र (Photo)</label>
+                <div className="flex items-center space-x-3 mb-2">
+                  {editingPhoto.image_url && (
+                    <img
+                      src={editingPhoto.image_url}
+                      alt=""
+                      className="w-16 h-16 rounded-xl object-cover border border-stone-200"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditPhotoFileChange}
+                    className="text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-saffron-50 file:text-saffron-700 hover:file:bg-saffron-100"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={editingPhoto.image_url || ''}
+                  placeholder="किंवा फोटो लिंक..."
+                  onChange={(e) => setEditingPhoto({ ...editingPhoto, image_url: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingPhoto(null)}
+                  className="px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 rounded-xl transition"
+                >
+                  रद्द करा
+                </button>
+                <button
+                  type="submit"
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition"
+                >
+                  बदल जतन करा
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          EDIT MODAL 4: ANNOUNCEMENT
+          ========================================================================= */}
+      {editingAnnouncement && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                  <Pencil className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-maroon-900">सूचना संपादन</h3>
+                  <p className="text-xs text-stone-500">सूचनेचे शीर्षक व मजकूर अद्ययावत करा</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingAnnouncement(null)}
+                className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateAnnouncement} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">सूचनेचे शीर्षक *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingAnnouncement.title}
+                  onChange={(e) => setEditingAnnouncement({ ...editingAnnouncement, title: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">तपशील (मजकूर) *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={editingAnnouncement.content}
+                  onChange={(e) => setEditingAnnouncement({ ...editingAnnouncement, content: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-devanagari"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">दिनांक मजकूर</label>
+                <input
+                  type="text"
+                  value={editingAnnouncement.publish_date || ''}
+                  onChange={(e) => setEditingAnnouncement({ ...editingAnnouncement, publish_date: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingAnnouncement(null)}
+                  className="px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 rounded-xl transition"
+                >
+                  रद्द करा
+                </button>
+                <button
+                  type="submit"
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition"
+                >
+                  बदल जतन करा
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
