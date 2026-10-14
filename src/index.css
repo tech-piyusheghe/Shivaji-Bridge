@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Mukta', 'Noto Sans Devanagari', sans-serif;
+  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #fff7ed;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #fb923c;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
+
+/* Saffron Glow and Maratha Patterns */
+.bg-maratha-pattern {
+  background-color: #fffaf0;
+  background-image: radial-gradient(#f97316 0.75px, transparent 0.75px), radial-gradient(#ea580c 0.75px, #fffaf0 0.75px);
+  background-size: 30px 30px;
+  background-position: 0 0, 15px 15px;
+}
+
+.gradient-saffron {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #9a3412 100%);
+}
+
+.gradient-royal {
+  background: linear-gradient(135deg, #4a0b0b 0%, #6b1111 50%, #ea580c 100%);
+}
+
+.glass-nav {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(255, 255, 255, 0.92);
+}

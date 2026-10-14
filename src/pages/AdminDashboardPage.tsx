@@ -1,0 +1,2094 @@
+import React, { useState } from 'react';
+import {
+  LayoutDashboard,
+  Image as ImageIcon,
+  Calendar,
+  Bell,
+  Users,
+  HeartHandshake,
+  Mail,
+  Settings,
+  LogOut,
+  Plus,
+  Trash2,
+  CheckCircle,
+  Clock,
+  Upload,
+  Database,
+  ExternalLink,
+  Save,
+  RotateCcw,
+  MessageSquare,
+  MessageCircle,
+  Phone,
+  Search,
+  Filter,
+  Download,
+  Copy,
+  Check,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Sparkles,
+  MapPin,
+  ChevronDown,
+  UserCheck,
+  Tag
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { DataService, resetToDefaultData } from '../services/dataService';
+import {
+  EventItem,
+  GalleryImage,
+  Announcement,
+  CommitteeMember,
+  VolunteerApplication,
+  ContactMessage,
+  WebsiteSettings
+} from '../types';
+
+interface AdminDashboardPageProps {
+  events: EventItem[];
+  galleryImages: GalleryImage[];
+  announcements: Announcement[];
+  committee: CommitteeMember[];
+  volunteerApps: VolunteerApplication[];
+  contactMessages: ContactMessage[];
+  settings: WebsiteSettings;
+  onRefreshData: () => void;
+  onNavigateHome: () => void;
+}
+
+export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
+  events,
+  galleryImages,
+  announcements,
+  committee,
+  volunteerApps,
+  contactMessages,
+  settings,
+  onRefreshData,
+  onNavigateHome,
+}) => {
+  const { logout, isSupabaseConnected } = useAuth();
+  const [activeTab, setActiveTab] = useState<
+    'inquiries' | 'gallery' | 'events' | 'announcements' | 'committee' | 'volunteers' | 'contacts' | 'settings'
+  >('inquiries');
+
+  // Inquiries Filters, Search & Template State
+  const [inquirySearch, setInquirySearch] = useState('');
+  const [inquirySubFilter, setInquirySubFilter] = useState<'all' | 'contacts' | 'volunteers' | 'unread' | 'resolved'>('all');
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<'all' | 'pending' | 'contacted' | 'resolved'>('all');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [activeTemplateMsgId, setActiveTemplateMsgId] = useState<string | null>(null);
+
+  // Photo Upload State
+  const [newPhoto, setNewPhoto] = useState({
+    title: '',
+    category: 'garba' as GalleryImage['category'],
+    year: '२०२४',
+    description: '',
+    image_url: '',
+  });
+  const [photoPreview, setPhotoPreview] = useState<string>('');
+  const [photoUploading, setPhotoUploading] = useState(false);
+
+  // New Event State
+  const [newEvent, setNewEvent] = useState({
+    title: '',
+    category: 'garba' as EventItem['category'],
+    category_label: 'उत्सव व संस्कृती',
+    tradition_years: '',
+    year: '२०२४',
+    image_url: '/images/garba.jpg',
+    short_desc: '',
+    full_desc: '',
+    date_text: '',
+    location: 'नागपूर',
+  });
+
+  // Settings State
+  const [settingsForm, setSettingsForm] = useState<WebsiteSettings>(settings);
+  const [settingsSaved, setSettingsSaved] = useState(false);
+
+  // New Announcement
+  const [newAnn, setNewAnn] = useState({
+    title: '',
+    content: '',
+    badge: 'महत्त्वाची सूचना',
+    publish_date: new Date().toLocaleDateString('mr-IN'),
+  });
+
+  // New Committee Member
+  const [newMember, setNewMember] = useState({
+    name: '',
+    designation: '',
+    role_category: 'core' as CommitteeMember['role_category'],
+    phone: '',
+    photo_url: '/images/logo.jpg',
+  });
+
+  // Handle local image file selection with instant base64 preview
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setPhotoPreview(base64);
+        setNewPhoto((prev) => ({ ...prev, image_url: base64 }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddPhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPhoto.title.trim()) {
+      alert('कृपया फोटोचे शीर्षक प्रविष्ट करा');
+      return;
+    }
+    const finalImageUrl = photoPreview || newPhoto.image_url;
+    if (!finalImageUrl) {
+      alert('कृपया फोटो निवडा किंवा फोटोची लिंक द्या');
+      return;
+    }
+
+    setPhotoUploading(true);
+    const categoryLabels: Record<string, string> = {
+      garba: 'गरबा महोत्सव',
+      'dahi-handi': 'दहीहंडी उत्सव',
+      'blood-donation': 'रक्तदान शिबिर',
+      'tree-plantation': 'वृक्षारोपण',
+      community: 'सामूहिक सोहळे',
+      other: 'इतर उपक्रम',
+    };
+
+    try {
+      await DataService.addGalleryImage({
+        title: newPhoto.title.trim(),
+        category: newPhoto.category,
+        category_label: categoryLabels[newPhoto.category] || 'उपक्रम',
+        year: newPhoto.year,
+        image_url: finalImageUrl,
+        description: newPhoto.description.trim(),
+        is_featured: false,
+        order_index: galleryImages.length + 1,
+      });
+
+      setNewPhoto({
+        title: '',
+        category: 'garba',
+        year: '२०२४',
+        description: '',
+        image_url: '',
+      });
+      setPhotoPreview('');
+      onRefreshData();
+      alert('नवीन फोटो यशस्वीरीत्या गॅलरीमध्ये जोडला गेला!');
+    } catch (err) {
+      console.error(err);
+      alert('फोटो जोडताना अडचण आली.');
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
+  const handleDeletePhoto = async (id: string) => {
+    if (confirm('हा फोटो गॅलरीतून कायमचा हटवायचा आहे का?')) {
+      await DataService.deleteGalleryImage(id);
+      onRefreshData();
+    }
+  };
+
+  const handleAddEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEvent.title.trim() || !newEvent.short_desc.trim()) {
+      alert('कृपया उपक्रमाचे शीर्षक आणि थोडक्यात माहिती भरा.');
+      return;
+    }
+    const slug = newEvent.title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
+    await DataService.addEvent({
+      ...newEvent,
+      slug,
+      is_featured: true,
+      published: true,
+    });
+    setNewEvent({
+      title: '',
+      category: 'garba',
+      category_label: 'उत्सव व संस्कृती',
+      tradition_years: '',
+      year: '२०२४',
+      image_url: '/images/garba.jpg',
+      short_desc: '',
+      full_desc: '',
+      date_text: '',
+      location: 'नागपूर',
+    });
+    onRefreshData();
+    alert('नवीन उपक्रम यशस्वीरीत्या जोडला गेला!');
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    if (confirm('हा उपक्रम हटवायचा आहे का?')) {
+      await DataService.deleteEvent(id);
+      onRefreshData();
+    }
+  };
+
+  const handleAddAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAnn.title.trim() || !newAnn.content.trim()) return;
+    await DataService.addAnnouncement({
+      title: newAnn.title,
+      content: newAnn.content,
+      badge: newAnn.badge,
+      publish_date: newAnn.publish_date,
+      is_active: true,
+    });
+    setNewAnn({
+      title: '',
+      content: '',
+      badge: 'महत्त्वाची सूचना',
+      publish_date: new Date().toLocaleDateString('mr-IN'),
+    });
+    onRefreshData();
+  };
+
+  const handleDeleteAnnouncement = async (id: string) => {
+    await DataService.deleteAnnouncement(id);
+    onRefreshData();
+  };
+
+  const handleAddMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMember.name.trim() || !newMember.designation.trim()) return;
+    await DataService.addCommitteeMember({
+      name: newMember.name,
+      designation: newMember.designation,
+      role_category: newMember.role_category,
+      phone: newMember.phone || undefined,
+      photo_url: newMember.photo_url || '/images/logo.jpg',
+      order_index: committee.length + 1,
+    });
+    setNewMember({
+      name: '',
+      designation: '',
+      role_category: 'core',
+      phone: '',
+      photo_url: '/images/logo.jpg',
+    });
+    onRefreshData();
+  };
+
+  const handleDeleteMember = async (id: string) => {
+    if (confirm('सदस्य हटवायचे आहे का?')) {
+      await DataService.deleteCommitteeMember(id);
+      onRefreshData();
+    }
+  };
+
+  const handleVolunteerStatus = async (id: string, status: 'pending' | 'contacted' | 'approved') => {
+    await DataService.updateVolunteerStatus(id, status);
+    onRefreshData();
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await DataService.updateSettings(settingsForm);
+    setSettingsSaved(true);
+    setTimeout(() => setSettingsSaved(false), 3000);
+    onRefreshData();
+  };
+
+  const handleResetData = () => {
+    if (confirm('सर्व डेटा पूर्वनिर्धारित (Default) मराठी डेटावर रिसेट करायचा आहे का?')) {
+      resetToDefaultData();
+      onRefreshData();
+      alert('डेटा रिसेट झाला!');
+    }
+  };
+
+  // =========================================================================
+  // INQUIRIES & LEADS COMPUTATIONS & HANDLERS
+  // =========================================================================
+  const unreadContactCount = contactMessages.filter((m) => !m.is_read).length;
+  const pendingVolunteerCount = volunteerApps.filter((v) => v.status === 'pending').length;
+  const contactedCount = volunteerApps.filter((v) => v.status === 'contacted').length;
+  const resolvedCount = contactMessages.filter((m) => m.is_read).length + volunteerApps.filter((v) => v.status === 'approved').length;
+  const totalPendingInquiries = unreadContactCount + pendingVolunteerCount;
+  const totalInquiries = contactMessages.length + volunteerApps.length;
+
+  const handleToggleContactRead = async (id: string, currentRead: boolean) => {
+    await DataService.markContactMessageRead(id, !currentRead);
+    onRefreshData();
+  };
+
+  const handleMarkAllContactsRead = async () => {
+    if (confirm('सर्व न वाचलेले संपर्क संदेश वाचले म्हणून चिन्हांकित करायचे का?')) {
+      for (const msg of contactMessages) {
+        if (!msg.is_read) {
+          await DataService.markContactMessageRead(msg.id, true);
+        }
+      }
+      onRefreshData();
+    }
+  };
+
+  const handleDeleteContact = async (id: string) => {
+    if (confirm('हा संपर्क संदेश कायमचा हटवायचा आहे का?')) {
+      await DataService.deleteContactMessage(id);
+      onRefreshData();
+    }
+  };
+
+  const handleDeleteVolunteer = async (id: string) => {
+    if (confirm('हा स्वयंसेवक अर्ज कायमचा हटवायचा आहे का?')) {
+      await DataService.deleteVolunteerApplication(id);
+      onRefreshData();
+    }
+  };
+
+  const handleCopyInquiryInfo = (text: string, id: string) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  const handleSendWhatsApp = (mobile: string, name: string, customText?: string) => {
+    const cleanNumber = mobile.replace(/\D/g, '');
+    const finalNumber = cleanNumber.startsWith('91') ? cleanNumber : `91${cleanNumber}`;
+    const defaultText = `जय शिवराय! नमस्कार ${name} जी,\n\nश्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर कडून आपल्या चौकशीबाबत संपर्क करत आहोत.`;
+    const textToSend = customText || defaultText;
+    window.open(`https://wa.me/${finalNumber}?text=${encodeURIComponent(textToSend)}`, '_blank');
+  };
+
+  const handleExportCSV = () => {
+    const headers = ['प्रकार', 'तारीख', 'नाव', 'मोबाईल', 'ई-मेल', 'विषय/कार्यक्षेत्र', 'संदेश/माहिती', 'स्थिती'];
+    const contactRows = contactMessages.map((c) => [
+      'नागरिक संपर्क संदेश',
+      new Date(c.created_at).toLocaleDateString('mr-IN'),
+      `"${(c.full_name || '').replace(/"/g, '""')}"`,
+      `"${c.mobile}"`,
+      `"${c.email || '-'}"`,
+      `"${(c.subject || '').replace(/"/g, '""')}"`,
+      `"${(c.message || '').replace(/"/g, '""')}"`,
+      c.is_read ? 'वाचले' : 'नवीन / न वाचलेले'
+    ]);
+    const volunteerRows = volunteerApps.map((v) => [
+      'स्वयंसेवक नोंदणी अर्ज',
+      new Date(v.created_at).toLocaleDateString('mr-IN'),
+      `"${(v.full_name || '').replace(/"/g, '""')}"`,
+      `"${v.mobile}"`,
+      `"${v.email || '-'}"`,
+      `"${(v.interest_areas || []).join(', ').replace(/"/g, '""')}"`,
+      `"${(v.message || `वय: ${v.age}, रक्तगट: ${v.blood_group || '-'}, पत्ता: ${v.address}`).replace(/"/g, '""')}"`,
+      v.status === 'approved' ? 'मंजूर' : v.status === 'contacted' ? 'संपर्क केला' : 'प्रलंबित'
+    ]);
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...contactRows.map((r) => r.join(',')), ...volunteerRows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `shivaji-brigade-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const formatInquiryDate = (isoString: string) => {
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleString('mr-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return isoString;
+    }
+  };
+
+  const getRelativeTime = (isoString: string) => {
+    try {
+      const diff = Date.now() - new Date(isoString).getTime();
+      const minutes = Math.floor(diff / (1000 * 60));
+      if (minutes < 60) return `${Math.max(1, minutes)} मि. पूर्वी`;
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return `${hours} तासांपूर्वी`;
+      const days = Math.floor(hours / 24);
+      if (days === 1) return 'काल';
+      return `${days} दिवसांपूर्वी`;
+    } catch {
+      return '';
+    }
+  };
+
+  const QUICK_TEMPLATES = [
+    {
+      id: 'garba',
+      title: 'गरबा महोत्सव माहिती',
+      desc: 'पासेस व नवरात्र महोत्सवाचे नियम',
+      getText: (name: string) =>
+        `जय शिवराय! नमस्कार ${name} जी,\n\nश्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर कडून संपर्क करत आहोत. यंदाच्या १७ व्या भव्य कौटुंबिक गरबा महोत्सवाच्या पासेस व सहभागाविषयी आपली चौकशी प्राप्त झाली आहे.\n\nअधिक माहिती व पासेस संदर्भात आमचे प्रतिनिधी लवकरच आपल्याशी संपर्क करतील किंवा आपण आमच्या पारडी, नागपूर कार्यालयाशी संपर्क साधू शकता.\n\n॥ जय भवानी जय शिवाजी ॥ 🚩`
+    },
+    {
+      id: 'dahihandi',
+      title: 'दहीहंडी सहभाग माहिती',
+      desc: 'गोविंदा पथक नावनोंदणी व नियम',
+      getText: (name: string) =>
+        `जय शिवराय! नमस्कार ${name} जी,\n\nश्री छत्रपती शिवाजी ब्रिगेड नागपूरच्या ३ ऱ्या भव्य दहीहंडी उत्सवामध्ये गोविंदा पथक सहभागाबाबत आपली विचारणा प्राप्त झाली. यंदाच्या भव्य दहीहंडी उत्सवाची नियमावली व नोंदणी प्रक्रिया सुरू झाली आहे. अधिक माहितीसाठी आपण संस्थेच्या कार्यालयात संपर्क साधावा.\n\n॥ जय शिवराय ॥ 🚩`
+    },
+    {
+      id: 'volunteer',
+      title: 'स्वयंसेवक स्वागत संदेश',
+      desc: 'संस्थेत सहभाग व पुढील बैठक',
+      getText: (name: string) =>
+        `जय शिवराय! नमस्कार ${name} जी,\n\nश्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर मध्ये स्वयंसेवक म्हणून सहभागासाठी आपण नोंदणी केल्याबद्दल आपले मनःपूर्वक आभार व स्वागत! छत्रपती शिवरायांच्या प्रेरणेतून समाजकार्य करण्याच्या आपल्या या भावनेचा आम्हाला सार्थ अभिमान आहे.\n\nपुढील बैठक व उपक्रमाची रूपरेषा लवकरच कळवली जाईल.\n\nआपली संघटना - आपली ताकद! 🚩`
+    },
+    {
+      id: 'general',
+      title: 'सामान्य प्रतिसाद',
+      desc: 'चौकशी नोंद व धन्यवाद',
+      getText: (name: string) =>
+        `जय शिवराय! नमस्कार ${name} जी,\n\nश्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर कडून आपल्या चौकशी संदेशाबद्दल धन्यवाद. आपल्या विचारणेची नोंद घेतली असून आमची टीम आपल्या प्रश्नाचे निवारण करण्यासाठी सदैव तत्पर आहे.\n\nमुख्यालय: पारडी, नागपूर.\n॥ जय शिवराय ॥ 🚩`
+    }
+  ];
+
+  type UnifiedInquiry =
+    | {
+        kind: 'contact';
+        id: string;
+        fullName: string;
+        mobile: string;
+        email?: string;
+        title: string;
+        message: string;
+        extraInfo?: string;
+        interests?: string[];
+        status: 'pending' | 'resolved';
+        isRead: boolean;
+        createdAt: string;
+        raw: ContactMessage;
+      }
+    | {
+        kind: 'volunteer';
+        id: string;
+        fullName: string;
+        mobile: string;
+        email?: string;
+        title: string;
+        message: string;
+        extraInfo?: string;
+        interests?: string[];
+        status: 'pending' | 'contacted' | 'approved';
+        isRead: boolean;
+        createdAt: string;
+        raw: VolunteerApplication;
+      };
+
+  const unifiedInquiries: UnifiedInquiry[] = [
+    ...contactMessages.map((c) => ({
+      kind: 'contact' as const,
+      id: c.id,
+      fullName: c.full_name,
+      mobile: c.mobile,
+      email: c.email,
+      title: c.subject || 'सामान्य चौकशी संदेश',
+      message: c.message,
+      extraInfo: undefined,
+      interests: undefined,
+      status: (c.is_read ? 'resolved' : 'pending') as 'pending' | 'resolved',
+      isRead: c.is_read,
+      createdAt: c.created_at,
+      raw: c,
+    })),
+    ...volunteerApps.map((v) => ({
+      kind: 'volunteer' as const,
+      id: v.id,
+      fullName: v.full_name,
+      mobile: v.mobile,
+      email: v.email,
+      title: `स्वयंसेवक अर्ज (वय: ${v.age}, रक्तगट: ${v.blood_group || 'अज्ञात'})`,
+      message: v.message || 'महाराजांच्या प्रेरणेने समाजसेवेसाठी स्वयंसेवक म्हणून सहभाग नोंदवला आहे.',
+      extraInfo: `पत्ता: ${v.address}${v.occupation ? ` • व्यवसाय: ${v.occupation}` : ''}`,
+      interests: v.interest_areas,
+      status: v.status,
+      isRead: v.status !== 'pending',
+      createdAt: v.created_at,
+      raw: v,
+    })),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const filteredInquiries = unifiedInquiries.filter((item) => {
+    if (inquirySubFilter === 'contacts' && item.kind !== 'contact') return false;
+    if (inquirySubFilter === 'volunteers' && item.kind !== 'volunteer') return false;
+    if (inquirySubFilter === 'unread' && item.isRead) return false;
+    if (inquirySubFilter === 'resolved' && !item.isRead && item.status === 'pending') return false;
+
+    if (inquiryStatusFilter === 'pending' && (item.isRead || item.status !== 'pending')) return false;
+    if (inquiryStatusFilter === 'contacted' && item.status !== 'contacted') return false;
+    if (inquiryStatusFilter === 'resolved' && (item.status !== 'resolved' && item.status !== 'approved')) return false;
+
+    if (inquirySearch.trim()) {
+      const q = inquirySearch.toLowerCase().trim();
+      const match =
+        item.fullName.toLowerCase().includes(q) ||
+        item.mobile.toLowerCase().includes(q) ||
+        (item.email && item.email.toLowerCase().includes(q)) ||
+        item.title.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q) ||
+        (item.extraInfo && item.extraInfo.toLowerCase().includes(q)) ||
+        (item.interests && item.interests.some((i) => i.toLowerCase().includes(q)));
+      if (!match) return false;
+    }
+    return true;
+  });
+
+  return (
+    <div className="min-h-screen bg-stone-100/70 pb-20">
+      {/* Top Admin Header */}
+      <div className="bg-maroon-900 text-white px-4 py-3 shadow-md">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <img src="/images/logo.jpg" alt="Logo" className="w-10 h-10 rounded-full border border-amber-400" />
+            <div>
+              <div className="font-extrabold text-sm sm:text-base leading-tight">
+                प्रशासक नियंत्रण कक्ष (Admin Dashboard)
+              </div>
+              <div className="text-[11px] text-amber-300">
+                श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={onNavigateHome}
+              className="hidden sm:flex items-center space-x-1 text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
+              <span>वेबसाइट पहा</span>
+            </button>
+            <button
+              onClick={() => {
+                logout();
+                onNavigateHome();
+              }}
+              className="flex items-center space-x-1 text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg font-bold transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>लॉगआउट</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Admin Workspace */}
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        {/* Quick Pending Inquiries Alert Banner */}
+        {totalPendingInquiries > 0 && activeTab !== 'inquiries' && (
+          <div className="bg-gradient-to-r from-amber-500 via-saffron-600 to-amber-600 text-white rounded-2xl p-4 mb-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center space-x-3">
+              <div className="p-2.5 bg-white/20 rounded-xl">
+                <Bell className="w-5 h-5 text-white animate-bounce" />
+              </div>
+              <div>
+                <div className="font-extrabold text-sm sm:text-base">
+                  नवीन चौकशी व संपर्क संदेश प्राप्त झाले आहेत!
+                </div>
+                <div className="text-xs text-amber-100 mt-0.5">
+                  {unreadContactCount} न वाचलेले संपर्क संदेश आणि {pendingVolunteerCount} प्रलंबित स्वयंसेवक अर्ज कृतीसाठी बाकी आहेत.
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveTab('inquiries')}
+              className="bg-white text-saffron-700 hover:bg-amber-50 text-xs font-bold px-4 py-2 rounded-xl shadow transition-colors whitespace-nowrap self-start sm:self-auto flex items-center space-x-1.5"
+            >
+              <MessageSquare className="w-4 h-4 text-saffron-600" />
+              <span>आताच सर्व चौकशी पहा</span>
+            </button>
+          </div>
+        )}
+
+        {/* Navigation Tabs */}
+        <div className="flex items-center space-x-2 overflow-x-auto pb-3 mb-6 scrollbar-none">
+          <button
+            onClick={() => setActiveTab('inquiries')}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-sm ${
+              activeTab === 'inquiries'
+                ? 'bg-gradient-to-r from-saffron-600 to-amber-600 text-white shadow-saffron ring-2 ring-amber-300'
+                : 'bg-white text-maroon-900 hover:bg-amber-50 border border-amber-300'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>प्राप्त चौकशी व संदेश ({totalInquiries})</span>
+            {totalPendingInquiries > 0 && (
+              <span className="bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full animate-pulse shadow">
+                {totalPendingInquiries} नवीन
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveTab('gallery')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'gallery'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4" />
+            <span>फोटो गॅलरी व्यवस्थापन ({galleryImages.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('events')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'events'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>उत्सव व उपक्रम ({events.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('volunteers')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'volunteers'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <HeartHandshake className="w-4 h-4" />
+            <span>स्वयंसेवक अर्ज ({volunteerApps.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('contacts')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'contacts'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Mail className="w-4 h-4" />
+            <span>संपर्क संदेश ({contactMessages.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('committee')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'committee'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>कार्यकारणी ({committee.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('announcements')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'announcements'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Bell className="w-4 h-4" />
+            <span>सूचना ({announcements.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'settings'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Settings className="w-4 h-4" />
+            <span>वेबसाइट सेटिंग्ज व DB</span>
+          </button>
+        </div>
+
+        {/* =========================================================================
+            TAB 0: INQUIRIES & LEADS HUB (Dedicated Enquiries Management)
+            ========================================================================= */}
+        {activeTab === 'inquiries' && (
+          <div className="space-y-6">
+            {/* Top 4 KPI Metrics Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex items-center space-x-3">
+                <div className="p-3 bg-saffron-100 text-saffron-600 rounded-xl shrink-0">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-stone-500">एकूण चौकशी व अर्ज</div>
+                  <div className="text-xl sm:text-2xl font-black text-maroon-900 leading-tight">
+                    {totalInquiries}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-4 border border-rose-200 shadow-sm flex items-center space-x-3 relative overflow-hidden">
+                <div className="p-3 bg-rose-100 text-rose-600 rounded-xl shrink-0">
+                  <AlertCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-stone-500">न वाचलेले संदेश</div>
+                  <div className="text-xl sm:text-2xl font-black text-rose-600 leading-tight flex items-center space-x-1.5">
+                    <span>{unreadContactCount}</span>
+                    {unreadContactCount > 0 && (
+                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex items-center space-x-3">
+                <div className="p-3 bg-amber-100 text-amber-700 rounded-xl shrink-0">
+                  <HeartHandshake className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-stone-500">प्रलंबित स्वयंसेवक</div>
+                  <div className="text-xl sm:text-2xl font-black text-amber-700 leading-tight">
+                    {pendingVolunteerCount}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm flex items-center space-x-3">
+                <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl shrink-0">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-stone-500">सोडवलेले / मंजूर</div>
+                  <div className="text-xl sm:text-2xl font-black text-emerald-700 leading-tight">
+                    {resolvedCount}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Filter, Search & Export Control Bar */}
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-sm space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-maroon-900 flex items-center space-x-2">
+                    <MessageSquare className="w-5 h-5 text-saffron-600" />
+                    <span>नागरिकांच्या चौकशी व स्वयंसेवक अर्ज नियंत्रण कक्ष</span>
+                  </h2>
+                  <p className="text-stone-500 text-xs">
+                    वेबसाइटवरून नागरिकांनी पाठवलेले सर्व प्रश्न, उत्सव माहिती विचारणा व स्वयंसेवक अर्ज येथे पहा आणि थेट व्हॉट्सॲपवर उत्तर द्या.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={handleExportCSV}
+                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors border border-stone-300"
+                    title="सर्व डेटा एक्सेल/CSV मध्ये सेव्ह करा"
+                  >
+                    <Download className="w-3.5 h-3.5 text-stone-600" />
+                    <span>CSV एक्सेल डाऊनलोड</span>
+                  </button>
+
+                  {unreadContactCount > 0 && (
+                    <button
+                      onClick={handleMarkAllContactsRead}
+                      className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-colors border border-amber-200"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-amber-600" />
+                      <span>सर्व वाचले करा</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Search Bar & Sub-Filters */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-stone-100">
+                {/* Search Input */}
+                <div className="md:col-span-5 relative">
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={inquirySearch}
+                    onChange={(e) => setInquirySearch(e.target.value)}
+                    placeholder="नाव, मोबाईल, विषय किंवा संदेश शोधा..."
+                    className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                  />
+                  {inquirySearch && (
+                    <button
+                      onClick={() => setInquirySearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs font-bold p-1"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Sub-Filters Tabs */}
+                <div className="md:col-span-7 flex flex-wrap items-center gap-1.5">
+                  <button
+                    onClick={() => setInquirySubFilter('all')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      inquirySubFilter === 'all'
+                        ? 'bg-maroon-900 text-white shadow-sm'
+                        : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                    }`}
+                  >
+                    सर्व चौकशी ({totalInquiries})
+                  </button>
+
+                  <button
+                    onClick={() => setInquirySubFilter('contacts')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      inquirySubFilter === 'contacts'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                    }`}
+                  >
+                    📩 संपर्क संदेश ({contactMessages.length})
+                  </button>
+
+                  <button
+                    onClick={() => setInquirySubFilter('volunteers')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      inquirySubFilter === 'volunteers'
+                        ? 'bg-saffron-600 text-white shadow-sm'
+                        : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    }`}
+                  >
+                    🤝 स्वयंसेवक अर्ज ({volunteerApps.length})
+                  </button>
+
+                  <button
+                    onClick={() => setInquirySubFilter('unread')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      inquirySubFilter === 'unread'
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    }`}
+                  >
+                    🔴 न वाचलेले ({totalPendingInquiries})
+                  </button>
+
+                  <button
+                    onClick={() => setInquirySubFilter('resolved')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      inquirySubFilter === 'resolved'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    🟢 सोडवलेले ({resolvedCount})
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Inquiries List */}
+            {filteredInquiries.length === 0 ? (
+              <div className="bg-white rounded-3xl p-12 text-center border border-stone-200 shadow-sm space-y-3">
+                <div className="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center mx-auto text-saffron-500">
+                  <MessageSquare className="w-7 h-7" />
+                </div>
+                <h3 className="text-base font-extrabold text-maroon-900">
+                  कोणतीही चौकशी सापडली नाही
+                </h3>
+                <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                  {inquirySearch
+                    ? 'आपण शोधत असलेल्या शब्दाशी जुळणारे कोणतेही परिणाम नाहीत. कृपया दुसरे शब्द शोधून पहा.'
+                    : 'निवडलेल्या फिल्टरनुसार सध्या कोणतीही चौकशी उपलब्ध नाही.'}
+                </p>
+                {inquirySearch && (
+                  <button
+                    onClick={() => setInquirySearch('')}
+                    className="text-xs font-bold text-saffron-600 hover:underline"
+                  >
+                    शोध फिल्टर हटवा
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredInquiries.map((item) => (
+                  <div
+                    key={`${item.kind}-${item.id}`}
+                    className={`bg-white rounded-3xl p-5 sm:p-6 border transition-all duration-200 shadow-sm space-y-4 ${
+                      !item.isRead
+                        ? 'border-l-4 border-l-rose-500 border-rose-200/90 bg-rose-50/20'
+                        : 'border-stone-200 hover:border-amber-200'
+                    }`}
+                  >
+                    {/* Inquiry Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="flex items-start space-x-3">
+                        <div
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shrink-0 shadow-sm ${
+                            item.kind === 'volunteer'
+                              ? 'bg-gradient-to-br from-saffron-600 to-amber-600'
+                              : 'bg-gradient-to-br from-maroon-900 to-saffron-700'
+                          }`}
+                        >
+                          {item.fullName.charAt(0) || 'शि'}
+                        </div>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-extrabold text-stone-900 text-sm sm:text-base">
+                              {item.fullName}
+                            </span>
+
+                            {/* Kind Badge */}
+                            {item.kind === 'contact' ? (
+                              <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                📩 नागरिक संपर्क संदेश
+                              </span>
+                            ) : (
+                              <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                🤝 स्वयंसेवक नोंदणी अर्ज
+                              </span>
+                            )}
+
+                            {/* Status Badge */}
+                            {!item.isRead ? (
+                              <span className="bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center space-x-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"></span>
+                                <span>नवीन / प्रलंबित</span>
+                              </span>
+                            ) : item.status === 'contacted' ? (
+                              <span className="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                🟡 संपर्क साधला
+                              </span>
+                            ) : (
+                              <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                🟢 सोडवले / मंजूर
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Contact Info Pills */}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600 mt-1">
+                            <div className="flex items-center space-x-1">
+                              <Phone className="w-3.5 h-3.5 text-saffron-600" />
+                              <a
+                                href={`tel:${item.mobile}`}
+                                className="font-bold text-saffron-700 hover:underline"
+                              >
+                                {item.mobile}
+                              </a>
+                            </div>
+
+                            {item.email && (
+                              <div className="flex items-center space-x-1 text-stone-500">
+                                <Mail className="w-3.5 h-3.5" />
+                                <a
+                                  href={`mailto:${item.email}`}
+                                  className="hover:underline hover:text-stone-800"
+                                >
+                                  {item.email}
+                                </a>
+                              </div>
+                            )}
+
+                            {item.extraInfo && (
+                              <div className="flex items-center space-x-1 text-stone-500 text-[11px]">
+                                <MapPin className="w-3 h-3 text-amber-600" />
+                                <span>{item.extraInfo}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Timestamp & Relative Time */}
+                      <div className="text-right shrink-0">
+                        <div className="text-[11px] font-bold text-stone-700">
+                          {formatInquiryDate(item.createdAt)}
+                        </div>
+                        <div className="text-[10px] text-saffron-600 font-semibold mt-0.5">
+                          {getRelativeTime(item.createdAt)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Inquiry Message Box */}
+                    <div className="bg-stone-50/80 rounded-2xl p-3.5 sm:p-4 border border-stone-200/80 space-y-2">
+                      <div className="text-xs font-extrabold text-maroon-900 flex items-center space-x-1.5">
+                        <Tag className="w-3.5 h-3.5 text-saffron-600" />
+                        <span>विषय / तपशील: {item.title}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-stone-800 leading-relaxed font-devanagari whitespace-pre-line">
+                        {item.message}
+                      </p>
+
+                      {/* Volunteer Interests Areas if available */}
+                      {item.interests && item.interests.length > 0 && (
+                        <div className="pt-2 border-t border-stone-200/60">
+                          <div className="text-[11px] font-bold text-stone-600 mb-1.5">
+                            सहभागाची आवडीची कार्यक्षेत्रे:
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.interests.map((interest, idx) => (
+                              <span
+                                key={idx}
+                                className="bg-amber-100/80 text-maroon-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-lg"
+                              >
+                                ✓ {interest}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Action Toolbar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-100">
+                      {/* Left Actions: WhatsApp, Call, Templates */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Direct WhatsApp Button */}
+                        <button
+                          onClick={() => handleSendWhatsApp(item.mobile, item.fullName)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>थेट व्हॉट्सॲप उत्तर</span>
+                        </button>
+
+                        {/* Direct Phone Call Button */}
+                        <a
+                          href={`tel:${item.mobile}`}
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>कॉल करा</span>
+                        </a>
+
+                        {/* Quick Templates Toggle */}
+                        <button
+                          onClick={() =>
+                            setActiveTemplateMsgId(activeTemplateMsgId === item.id ? null : item.id)
+                          }
+                          className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center space-x-1 transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-saffron-600" />
+                          <span>झटपट उत्तरे</span>
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+
+                        {/* Copy Info Button */}
+                        <button
+                          onClick={() => {
+                            const info = `नाव: ${item.fullName}\nमोबाईल: ${item.mobile}\nई-मेल: ${item.email || '-'}\nविषय: ${item.title}\nमाहिती: ${item.message}\n${item.extraInfo || ''}`;
+                            handleCopyInquiryInfo(info, item.id);
+                          }}
+                          className="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-stone-200 flex items-center space-x-1 transition-colors"
+                          title="माहिती कॉपी करा"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-emerald-700 font-extrabold">कॉपी झाले!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>कॉपी</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Right Actions: Read/Status Toggle & Delete */}
+                      <div className="flex items-center space-x-2">
+                        {item.kind === 'contact' ? (
+                          <button
+                            onClick={() => handleToggleContactRead(item.id, item.isRead)}
+                            className={`text-xs font-bold px-2.5 py-1.5 rounded-xl border transition-colors flex items-center space-x-1 ${
+                              item.isRead
+                                ? 'bg-stone-100 text-stone-600 border-stone-200 hover:bg-stone-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {item.isRead ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            <span>{item.isRead ? 'न वाचलेले करा' : 'वाचले म्हणून खूण करा'}</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center space-x-1 text-xs">
+                            <span className="text-stone-500 font-bold hidden sm:inline">स्थिती:</span>
+                            <select
+                              value={item.status}
+                              onChange={(e) =>
+                                handleVolunteerStatus(item.id, e.target.value as 'pending' | 'contacted' | 'approved')
+                              }
+                              className="text-xs font-bold px-2 py-1 rounded-xl bg-white border border-stone-300 text-stone-800 focus:outline-none focus:border-saffron-500"
+                            >
+                              <option value="pending">🔴 प्रलंबित</option>
+                              <option value="contacted">🟡 संपर्क केला</option>
+                              <option value="approved">🟢 मंजूर / पूर्ण</option>
+                            </select>
+                          </div>
+                        )}
+
+                        {/* Delete Button */}
+                        <button
+                          onClick={() => {
+                            if (item.kind === 'contact') {
+                              handleDeleteContact(item.id);
+                            } else {
+                              handleDeleteVolunteer(item.id);
+                            }
+                          }}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                          title="हटवा"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Expandable Quick WhatsApp Templates Drawer */}
+                    {activeTemplateMsgId === item.id && (
+                      <div className="bg-amber-50/80 rounded-2xl p-4 border border-amber-200 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="text-xs font-extrabold text-maroon-900 flex items-center space-x-1.5">
+                            <Sparkles className="w-4 h-4 text-saffron-600" />
+                            <span>झटपट व्हॉट्सॲप उत्तरे (Quick WhatsApp Templates)</span>
+                          </div>
+                          <button
+                            onClick={() => setActiveTemplateMsgId(null)}
+                            className="text-[11px] text-stone-500 hover:text-stone-800 font-bold"
+                          >
+                            बंद करा ✕
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {QUICK_TEMPLATES.map((tmpl) => (
+                            <button
+                              key={tmpl.id}
+                              onClick={() => {
+                                handleSendWhatsApp(item.mobile, item.fullName, tmpl.getText(item.fullName));
+                                setActiveTemplateMsgId(null);
+                              }}
+                              className="text-left p-2.5 rounded-xl bg-white hover:bg-amber-100/60 border border-amber-200/90 transition-all group"
+                            >
+                              <div className="font-bold text-xs text-maroon-900 group-hover:text-saffron-700 flex items-center justify-between">
+                                <span>{tmpl.title}</span>
+                                <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              </div>
+                              <div className="text-[10px] text-stone-500 mt-0.5 truncate">
+                                {tmpl.desc}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 1: PHOTO GALLERY MANAGEMENT (Primary Request)
+            ========================================================================= */}
+        {activeTab === 'gallery' && (
+          <div className="space-y-6">
+            {/* Upload Box */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-amber-200/90 shadow-sm">
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="p-2 bg-saffron-100 text-saffron-600 rounded-xl">
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-maroon-900">
+                    नवीन फोटो अपलोड करा (Add / Upload Photograph)
+                  </h2>
+                  <p className="text-stone-500 text-xs">
+                    तुमच्या फोन किंवा संगणकावरून फोटो निवडा, शीर्षक आणि श्रेणी द्या आणि गॅलरीमध्ये जोडा.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAddPhoto} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                  {/* Photo File Picker / Drop Area */}
+                  <div className="md:col-span-5">
+                    <label className="block text-xs font-bold text-stone-700 mb-2">
+                      फोटो निवडा (Select Image) <span className="text-rose-500">*</span>
+                    </label>
+
+                    <div className="border-2 border-dashed border-amber-300 hover:border-saffron-500 rounded-2xl p-4 text-center bg-amber-50/40 relative">
+                      {photoPreview ? (
+                        <div className="space-y-2">
+                          <img
+                            src={photoPreview}
+                            alt="Preview"
+                            className="max-h-48 mx-auto rounded-xl object-contain shadow-sm border border-stone-200"
+                          />
+                          <p className="text-[11px] text-emerald-700 font-bold">✓ फोटो निवडला आहे</p>
+                        </div>
+                      ) : (
+                        <div className="py-6 space-y-2">
+                          <ImageIcon className="w-10 h-10 text-saffron-500 mx-auto" />
+                          <div className="text-xs font-bold text-stone-700">
+                            येथे क्लिक करून फोटो निवडा
+                          </div>
+                          <div className="text-[10px] text-stone-500">
+                            JPG, PNG, WebP सपोर्टेड
+                          </div>
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoFileChange}
+                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                      />
+                    </div>
+
+                    <div className="mt-2 text-center">
+                      <span className="text-[11px] text-stone-500">किंवा इमेज URL द्या:</span>
+                      <input
+                        type="url"
+                        placeholder="https://example.com/photo.jpg"
+                        value={newPhoto.image_url}
+                        onChange={(e) => {
+                          setNewPhoto({ ...newPhoto, image_url: e.target.value });
+                          if (e.target.value) setPhotoPreview(e.target.value);
+                        }}
+                        className="w-full mt-1 px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-saffron-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Photo Metadata */}
+                  <div className="md:col-span-7 space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                        फोटोचे शीर्षक (Title / Caption) <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="उदा. भव्य गरबा महाआरती २०२४"
+                        value={newPhoto.title}
+                        onChange={(e) => setNewPhoto({ ...newPhoto, title: e.target.value })}
+                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          उत्सव / उपक्रम श्रेणी
+                        </label>
+                        <select
+                          value={newPhoto.category}
+                          onChange={(e) =>
+                            setNewPhoto({ ...newPhoto, category: e.target.value as GalleryImage['category'] })
+                          }
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="garba">भव्य गरबा महोत्सव</option>
+                          <option value="dahi-handi">भव्य दहीहंडी उत्सव</option>
+                          <option value="blood-donation">रक्तदान शिबिर</option>
+                          <option value="tree-plantation">वृक्षारोपण मोहीम</option>
+                          <option value="community">सामूहिक सोहळे व शिक्षण</option>
+                          <option value="other">इतर समाजोपयोगी उपक्रम</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          वर्ष (Year)
+                        </label>
+                        <select
+                          value={newPhoto.year}
+                          onChange={(e) => setNewPhoto({ ...newPhoto, year: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="२०२४">२०२४</option>
+                          <option value="२०२३">२०२३</option>
+                          <option value="२०२२">२०२२</option>
+                          <option value="२०२१">२०२१</option>
+                          <option value="२०२०">२०२०</option>
+                          <option value="२०१९">२०१९</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                        सविस्तर वर्णन (ऐच्छिक)
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="या प्रसंगाबद्दल थोडक्यात माहिती लिहा..."
+                        value={newPhoto.description}
+                        onChange={(e) => setNewPhoto({ ...newPhoto, description: e.target.value })}
+                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={photoUploading}
+                      className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-saffron flex items-center space-x-2 transition-colors disabled:opacity-50"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{photoUploading ? 'अपलोड होत आहे...' : 'गॅलरीमध्ये जोडा (Save Photo)'}</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            {/* Existing Photos List */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm">
+              <h3 className="font-extrabold text-base text-stone-900 mb-4">
+                सध्या गॅलरीमध्ये असलेले सर्व फोटो ({galleryImages.length})
+              </h3>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                {galleryImages.map((img) => (
+                  <div
+                    key={img.id}
+                    className="relative rounded-2xl overflow-hidden border border-stone-200 bg-stone-50 group flex flex-col justify-between"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden bg-stone-200">
+                      <img src={img.image_url} alt={img.title} className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => handleDeletePhoto(img.id)}
+                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600 text-white opacity-80 hover:opacity-100 transition-opacity shadow"
+                        title="हटवा"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="p-2.5">
+                      <div className="text-[10px] text-saffron-600 font-bold truncate">
+                        {img.category_label || img.category} • {img.year}
+                      </div>
+                      <div className="text-xs font-semibold text-stone-900 truncate mt-0.5">
+                        {img.title}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 2: EVENTS MANAGEMENT
+            ========================================================================= */}
+        {activeTab === 'events' && (
+          <div className="space-y-6">
+            {/* Add Event Form */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-amber-200/90 shadow-sm">
+              <h2 className="text-lg font-extrabold text-maroon-900 mb-4">
+                नवीन उत्सव किंवा उपक्रम जोडा (Add Event)
+              </h2>
+              <form onSubmit={handleAddEvent} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      उपक्रमाचे शीर्षक <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="उदा. भव्य गरबा महोत्सव"
+                      value={newEvent.title}
+                      onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                      परंपरेचा उल्लेख (उदा. १७ वर्षांची परंपरा)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="उदा. १७ वर्षांची परंपरा"
+                      value={newEvent.tradition_years}
+                      onChange={(e) => setNewEvent({ ...newEvent, tradition_years: e.target.value })}
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">श्रेणी</label>
+                    <select
+                      value={newEvent.category}
+                      onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value as EventItem['category'] })}
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                    >
+                      <option value="garba">भव्य गरबा</option>
+                      <option value="dahi-handi">भव्य दहीहंडी</option>
+                      <option value="blood-donation">रक्तदान</option>
+                      <option value="tree-plantation">वृक्षारोपण</option>
+                      <option value="community">सामूहिक सोहळे</option>
+                      <option value="other">इतर</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">दिनांक / वेळ</label>
+                    <input
+                      type="text"
+                      placeholder="उदा. शारदीय नवरात्र / दरवर्षी ऑक्टोबर"
+                      value={newEvent.date_text}
+                      onChange={(e) => setNewEvent({ ...newEvent, date_text: e.target.value })}
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">स्थळ</label>
+                    <input
+                      type="text"
+                      placeholder="उदा. रेशीमबाग मैदान, नागपूर"
+                      value={newEvent.location}
+                      onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
+                      className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">थोडक्यात वर्णन</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="होमपेज कार्डवर दिसणारे लहान वर्णन..."
+                    value={newEvent.short_desc}
+                    onChange={(e) => setNewEvent({ ...newEvent, short_desc: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">सविस्तर माहिती ('अधिक वाचा' साठी)</label>
+                  <textarea
+                    rows={3}
+                    placeholder="या उपक्रमाची संपूर्ण माहिती येथे प्रविष्ट करा..."
+                    value={newEvent.full_desc}
+                    onChange={(e) => setNewEvent({ ...newEvent, full_desc: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition-colors"
+                >
+                  उपक्रम प्रकाशित करा
+                </button>
+              </form>
+            </div>
+
+            {/* Existing Events List */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm space-y-3">
+              <h3 className="font-extrabold text-base text-stone-900 mb-2">
+                सध्याचे उपक्रम ({events.length})
+              </h3>
+              {events.map((evt) => (
+                <div
+                  key={evt.id}
+                  className="p-4 rounded-2xl border border-stone-200 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center space-x-3">
+                    <img src={evt.image_url} alt="" className="w-16 h-12 rounded-lg object-cover" />
+                    <div>
+                      <div className="font-bold text-sm text-stone-900">{evt.title}</div>
+                      <div className="text-xs text-stone-500">{evt.date_text} • {evt.location}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteEvent(evt.id)}
+                    className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    title="हटवा"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 3: VOLUNTEERS
+            ========================================================================= */}
+        {activeTab === 'volunteers' && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
+              <div>
+                <h2 className="text-lg font-extrabold text-maroon-900 flex items-center space-x-2">
+                  <HeartHandshake className="w-5 h-5 text-saffron-600" />
+                  <span>प्राप्त स्वयंसेवक नोंदणी अर्ज ({volunteerApps.length})</span>
+                </h2>
+                <p className="text-stone-500 text-xs">
+                  नागपूर शहरातील तरुणांचे व नागरिकांचे संस्थेत सहभागी होण्यासाठी आलेले अर्ज
+                </p>
+              </div>
+              <button
+                onClick={() => setActiveTab('inquiries')}
+                className="text-xs font-bold text-saffron-600 hover:underline flex items-center space-x-1"
+              >
+                <span>सर्व मुख्य चौकशी कक्षात पहा →</span>
+              </button>
+            </div>
+
+            {volunteerApps.length === 0 ? (
+              <div className="text-center py-10 text-stone-400 text-sm">
+                अद्याप कोणतेही नवीन स्वयंसेवक अर्ज प्राप्त झाले नाहीत.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {volunteerApps.map((app) => (
+                  <div
+                    key={app.id}
+                    className="p-4 sm:p-5 rounded-2xl border border-amber-200/70 bg-amber-50/20 space-y-3 hover:border-amber-300 transition-colors"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <span className="font-extrabold text-stone-900 text-base">{app.full_name}</span>
+                        <span className="text-xs text-stone-500 ml-2">
+                          (वय: {app.age} वर्षे • रक्तगट: {app.blood_group || 'अज्ञात'})
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs font-bold text-stone-500">स्थिती:</span>
+                        <select
+                          value={app.status}
+                          onChange={(e) =>
+                            handleVolunteerStatus(app.id, e.target.value as 'pending' | 'contacted' | 'approved')
+                          }
+                          className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white border border-stone-300 text-stone-800 focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="pending">🔴 प्रलंबित</option>
+                          <option value="contacted">🟡 संपर्क केला</option>
+                          <option value="approved">🟢 मंजूर / पूर्ण</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-stone-600 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="flex items-center space-x-1">
+                        <Phone className="w-3.5 h-3.5 text-saffron-600" />
+                        <span className="font-bold text-stone-500">मोबाईल:</span>
+                        <a href={`tel:${app.mobile}`} className="font-bold text-saffron-700 hover:underline">
+                          {app.mobile}
+                        </a>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <MapPin className="w-3.5 h-3.5 text-amber-600" />
+                        <span className="font-bold text-stone-500">पत्ता:</span>
+                        <span>{app.address}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-stone-700 pt-1">
+                      <span className="font-bold">सहभागाची कार्यक्षेत्रे:</span>{' '}
+                      <span className="text-maroon-900 font-semibold">{app.interest_areas?.join(', ') || 'सर्व'}</span>
+                    </div>
+
+                    {app.message && (
+                      <div className="text-xs bg-white p-3 rounded-xl border border-stone-200 text-stone-700 font-devanagari">
+                        "{app.message}"
+                      </div>
+                    )}
+
+                    {/* Quick Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200/60">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => handleSendWhatsApp(app.mobile, app.full_name)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>थेट व्हॉट्सॲप उत्तर</span>
+                        </button>
+
+                        <a
+                          href={`tel:${app.mobile}`}
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>कॉल करा</span>
+                        </a>
+
+                        <button
+                          onClick={() => {
+                            const info = `नाव: ${app.full_name}\nमोबाईल: ${app.mobile}\nपत्ता: ${app.address}\nवय: ${app.age}\nरक्तगट: ${app.blood_group}\nकार्यक्षेत्रे: ${app.interest_areas?.join(', ')}\nसंदेश: ${app.message || '-'}`;
+                            handleCopyInquiryInfo(info, app.id);
+                          }}
+                          className="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-stone-200 flex items-center space-x-1"
+                        >
+                          {copiedId === app.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-emerald-700 font-bold">कॉपी झाले!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>कॉपी</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={() => handleDeleteVolunteer(app.id)}
+                        className="text-rose-600 hover:bg-rose-50 p-1.5 rounded-xl text-xs flex items-center space-x-1 transition-colors"
+                        title="अर्ज हटवा"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>हटवा</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 4: CONTACT MESSAGES
+            ========================================================================= */}
+        {activeTab === 'contacts' && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
+              <div>
+                <h2 className="text-lg font-extrabold text-maroon-900 flex items-center space-x-2">
+                  <Mail className="w-5 h-5 text-saffron-600" />
+                  <span>प्राप्त संपर्क संदेश (Contact Inquiries - {contactMessages.length})</span>
+                </h2>
+                <p className="text-stone-500 text-xs">
+                  नागरिकांनी थेट संपर्क फॉर्मद्वारे पाठवलेले प्रश्न व चौकशी
+                </p>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                {unreadContactCount > 0 && (
+                  <button
+                    onClick={handleMarkAllContactsRead}
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors"
+                  >
+                    सर्व वाचले करा
+                  </button>
+                )}
+                <button
+                  onClick={() => setActiveTab('inquiries')}
+                  className="text-xs font-bold text-saffron-600 hover:underline flex items-center space-x-1"
+                >
+                  <span>मुख्य चौकशी केंद्र →</span>
+                </button>
+              </div>
+            </div>
+
+            {contactMessages.length === 0 ? (
+              <div className="text-center py-10 text-stone-400 text-sm">
+                कोणतेही नवीन संदेश नाहीत.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {contactMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`p-4 sm:p-5 rounded-2xl border transition-all space-y-3 ${
+                      !msg.is_read
+                        ? 'bg-rose-50/20 border-rose-200/90 border-l-4 border-l-rose-500'
+                        : 'bg-stone-50 border-stone-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-extrabold text-stone-900 text-base">{msg.full_name}</span>
+                        <span className="text-xs bg-amber-100 text-maroon-900 px-2 py-0.5 rounded-full font-bold">
+                          {msg.subject}
+                        </span>
+                        {!msg.is_read && (
+                          <span className="bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                            नवीन
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-stone-500 font-semibold">
+                        {formatInquiryDate(msg.created_at)}
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-stone-600 flex flex-wrap items-center gap-3">
+                      <div className="flex items-center space-x-1">
+                        <Phone className="w-3.5 h-3.5 text-saffron-600" />
+                        <span className="font-bold text-stone-500">मोबाईल:</span>
+                        <a href={`tel:${msg.mobile}`} className="font-bold text-saffron-600 hover:underline">
+                          {msg.mobile}
+                        </a>
+                      </div>
+                      {msg.email && (
+                        <div className="flex items-center space-x-1 text-stone-500">
+                          <Mail className="w-3.5 h-3.5" />
+                          <a href={`mailto:${msg.email}`} className="hover:underline">
+                            {msg.email}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="text-xs bg-white p-3 rounded-xl border border-stone-200 text-stone-800 font-devanagari whitespace-pre-line">
+                      {msg.message}
+                    </div>
+
+                    {/* Quick Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200/60">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => handleSendWhatsApp(msg.mobile, msg.full_name)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>थेट व्हॉट्सॲप उत्तर</span>
+                        </button>
+
+                        <a
+                          href={`tel:${msg.mobile}`}
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center space-x-1.5 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>कॉल करा</span>
+                        </a>
+
+                        <button
+                          onClick={() => {
+                            const info = `नाव: ${msg.full_name}\nमोबाईल: ${msg.mobile}\nई-मेल: ${msg.email || '-'}\nविषय: ${msg.subject}\nसंदेश: ${msg.message}`;
+                            handleCopyInquiryInfo(info, msg.id);
+                          }}
+                          className="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-stone-200 flex items-center space-x-1"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-emerald-700 font-bold">कॉपी झाले!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>कॉपी</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => handleToggleContactRead(msg.id, msg.is_read)}
+                          className={`text-xs font-bold px-2.5 py-1.5 rounded-xl border transition-colors flex items-center space-x-1 ${
+                            msg.is_read
+                              ? 'bg-stone-100 text-stone-600 border-stone-200 hover:bg-stone-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {msg.is_read ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{msg.is_read ? 'न वाचलेले करा' : 'वाचले म्हणून खूण करा'}</span>
+                        </button>
+
+                        <button
+                          onClick={() => handleDeleteContact(msg.id)}
+                          className="text-rose-600 hover:bg-rose-50 p-1.5 rounded-xl text-xs flex items-center space-x-1 transition-colors"
+                          title="संदेश हटवा"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>हटवा</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 5: COMMITTEE MEMBERS
+            ========================================================================= */}
+        {activeTab === 'committee' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm">
+              <h2 className="text-base font-extrabold text-maroon-900 mb-3">
+                नवीन कार्यकारणी सदस्य जोडा
+              </h2>
+              <form onSubmit={handleAddMember} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">नाव</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="उदा. श्री. राहुल पाटील"
+                    value={newMember.name}
+                    onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">पद / पदनाम</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="उदा. उपाध्यक्ष / सचिव"
+                    value={newMember.designation}
+                    onChange={(e) => setNewMember({ ...newMember, designation: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">विभाग</label>
+                  <select
+                    value={newMember.role_category}
+                    onChange={(e) =>
+                      setNewMember({ ...newMember, role_category: e.target.value as CommitteeMember['role_category'] })
+                    }
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                  >
+                    <option value="core">मुख्य कार्यकारणी</option>
+                    <option value="director">संचालक मंडळ</option>
+                    <option value="youth">युवा आघाडी</option>
+                    <option value="women">महिला आघाडी</option>
+                    <option value="advisory">सल्लागार समिती</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="bg-saffron-600 text-white font-bold text-xs py-2 px-4 rounded-xl hover:bg-saffron-700"
+                >
+                  सदस्य जोडा
+                </button>
+              </form>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm">
+              <h3 className="font-extrabold text-sm text-stone-900 mb-3">वर्तमान सदस्य ({committee.length})</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {committee.map((m) => (
+                  <div key={m.id} className="p-3 border border-stone-200 rounded-xl flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-xs text-stone-900">{m.name}</div>
+                      <div className="text-[11px] text-saffron-600 font-medium">{m.designation}</div>
+                    </div>
+                    <button onClick={() => handleDeleteMember(m.id)} className="text-rose-600 p-1">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 6: ANNOUNCEMENTS
+            ========================================================================= */}
+        {activeTab === 'announcements' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm">
+              <h2 className="text-base font-extrabold text-maroon-900 mb-3">नवीन सूचना प्रकाशित करा</h2>
+              <form onSubmit={handleAddAnnouncement} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">सूचनेचे शीर्षक</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="उदा. गरबा महोत्सव पास वाटप सुरू"
+                    value={newAnn.title}
+                    onChange={(e) => setNewAnn({ ...newAnn, title: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">तपशील</label>
+                  <textarea
+                    rows={2}
+                    required
+                    placeholder="सूचनेचा मजकूर..."
+                    value={newAnn.content}
+                    onChange={(e) => setNewAnn({ ...newAnn, content: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl font-devanagari"
+                  />
+                </div>
+                <button type="submit" className="bg-saffron-600 text-white font-bold text-xs py-2 px-4 rounded-xl">
+                  सूचना प्रकाशित करा
+                </button>
+              </form>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-2">
+              <h3 className="font-extrabold text-sm text-stone-900">सर्व सूचना ({announcements.length})</h3>
+              {announcements.map((a) => (
+                <div key={a.id} className="p-3 border border-stone-200 rounded-xl flex items-center justify-between">
+                  <div>
+                    <div className="font-bold text-xs text-stone-900">{a.title}</div>
+                    <div className="text-[11px] text-stone-500">{a.content}</div>
+                  </div>
+                  <button onClick={() => handleDeleteAnnouncement(a.id)} className="text-rose-600 p-1">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 7: SETTINGS & SUPABASE
+            ========================================================================= */}
+        {activeTab === 'settings' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-extrabold text-maroon-900">वेबसाइट सेटिंग्ज</h2>
+                  <p className="text-xs text-stone-500">संपर्क माहिती, फोन नंबर, पत्ता व सोशल मीडिया लिंक्स</p>
+                </div>
+                {settingsSaved && (
+                  <span className="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">
+                    ✓ जतन झाले!
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveSettings} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">संस्थेचे नाव</label>
+                    <input
+                      type="text"
+                      value={settingsForm.organization_name}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, organization_name: e.target.value })}
+                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">मुख्य घोषवाक्य (Tagline)</label>
+                    <input
+                      type="text"
+                      value={settingsForm.tagline}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, tagline: e.target.value })}
+                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">फोन नंबर</label>
+                    <input
+                      type="text"
+                      value={settingsForm.contact_phone}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, contact_phone: e.target.value })}
+                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">ई-मेल</label>
+                    <input
+                      type="text"
+                      value={settingsForm.contact_email}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, contact_email: e.target.value })}
+                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-700 mb-1">व्हॉट्सॲप नंबर</label>
+                    <input
+                      type="text"
+                      value={settingsForm.whatsapp_number}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_number: e.target.value })}
+                      className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">कार्यालय पत्ता</label>
+                  <input
+                    type="text"
+                    value={settingsForm.office_address}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, office_address: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="flex items-center space-x-3 pt-2">
+                  <button
+                    type="submit"
+                    className="bg-saffron-600 text-white font-bold text-xs py-2.5 px-6 rounded-xl hover:bg-saffron-700 flex items-center space-x-1.5"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>सेटिंग्ज जतन करा</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetData}
+                    className="bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-xs py-2.5 px-4 rounded-xl flex items-center space-x-1"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>डिफॉल्ट डेटा रिसेट करा</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Supabase Connection Status Card */}
+            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-3">
+              <div className="flex items-center space-x-2">
+                <Database className="w-5 h-5 text-saffron-600" />
+                <h3 className="font-extrabold text-sm text-stone-900">Supabase डेटाबेस जोडणी स्थिती</h3>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-50 text-xs text-stone-700 space-y-1">
+                <div>
+                  <strong>स्थिती:</strong>{' '}
+                  <span className={isSupabaseConnected ? 'text-emerald-600 font-bold' : 'text-amber-700 font-bold'}>
+                    {isSupabaseConnected ? '✓ Supabase Live Connected' : 'स्थानिक सुरक्षित डेटाबेस (LocalStorage)'}
+                  </span>
+                </div>
+                <div className="text-stone-500 text-[11px]">
+                  प्रॉडक्शनमध्ये Supabase जोडण्यासाठी <code>.env</code> फाईलमध्ये <code>VITE_SUPABASE_URL</code> आणि <code>VITE_SUPABASE_ANON_KEY</code> प्रविष्ट करा.
+                  डेटाबेस स्कीमा <code>supabase/schema.sql</code> मध्ये उपलब्ध आहे.
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
