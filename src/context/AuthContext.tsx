@@ -82,7 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
         return {
           success: false,
-          error: 'चुकीचा ईमेल किंवा पासवर्ड! (डिफॉल्ट: admin@shivajibrigade.org / Shivaji@1674)'
+          error: 'चुकीचा ईमेल आयडी किंवा पासवर्ड! कृपया योग्य क्रेडेंशियल्स प्रविष्ट करा.'
         };
       }
     }

@@ -35,11 +35,6 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess, 
     }
   };
 
-  const handleDemoFill = () => {
-    setEmail('admin@shivajibrigade.org');
-    setPassword('Shivaji@1674');
-  };
-
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-amber-200/90 shadow-2xl space-y-6">
@@ -130,23 +125,6 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess, 
             {loading ? 'लॉगिन करत आहे...' : 'डॅशबोर्डमध्ये प्रवेश करा'}
           </button>
         </form>
-
-        {/* Quick Demo Credentials Autofill Helper */}
-        <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-center space-y-1.5">
-          <div className="text-[11px] text-amber-900 font-semibold">
-            चाचणीसाठी पूर्वनिर्धारित ऍडमिन क्रेडेंशियल्स:
-          </div>
-          <div className="text-[11px] font-mono text-stone-600">
-            admin@shivajibrigade.org / Shivaji@1674
-          </div>
-          <button
-            type="button"
-            onClick={handleDemoFill}
-            className="text-xs text-saffron-700 hover:text-saffron-800 font-bold underline"
-          >
-            क्रेडेंशियल्स आपोआप भरा (Auto-fill)
-          </button>
-        </div>
 
         {/* Back to Home */}
         <div className="text-center pt-2">
