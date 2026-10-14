@@ -33,7 +33,11 @@ import {
   MapPin,
   ChevronDown,
   UserCheck,
-  Tag
+  Tag,
+  Shield,
+  BookOpen,
+  FileText,
+  Target
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DataService, resetToDefaultData } from '../services/dataService';
@@ -72,8 +76,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 }) => {
   const { logout, isSupabaseConnected } = useAuth();
   const [activeTab, setActiveTab] = useState<
-    'inquiries' | 'gallery' | 'events' | 'announcements' | 'committee' | 'volunteers' | 'contacts' | 'settings'
+    'inquiries' | 'gallery' | 'events' | 'about' | 'announcements' | 'committee' | 'volunteers' | 'contacts' | 'settings'
   >('inquiries');
+
+  // Sync settingsForm with incoming settings prop
+  React.useEffect(() => {
+    setSettingsForm(settings);
+  }, [settings]);
 
   // Inquiries Filters, Search & Template State
   const [inquirySearch, setInquirySearch] = useState('');
@@ -307,6 +316,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       resetToDefaultData();
       onRefreshData();
       alert('डेटा रिसेट झाला!');
+    }
+  };
+
+  const handleResetAboutToDefault = () => {
+    if (confirm('आमच्याबद्दल माहितीचे सर्व मजकूर मूळ (Default) स्वरूपात रिसेट करायचे का?')) {
+      setSettingsForm((prev) => ({
+        ...prev,
+        about_title: 'आमच्याबद्दल माहिती',
+        about_subtitle: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर — १७ वर्षांची अविरत समाजसेवा आणि संस्कृती जतन',
+        about_history_heading: 'छत्रपती शिवाजी महाराजांच्या लोककल्याणकारी विचारांची प्रेरणा',
+        about_history_p1: "नागपूरच्या ऐतिहासिक भूमीत २००७ साली काही निष्ठावंत आणि समाजहितैषी तरुणांनी एकत्र येऊन 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना' ची स्थापना केली. या संघटनेचा मूळ उद्देश केवळ सण-उत्सव साजरे करणे नव्हे, तर उत्सवांच्या माध्यमातून समाजप्रबोधन, संस्कृती जतन आणि गरजूंची सेवा करणे हा राहिला आहे.",
+        about_history_p2: 'गेल्या १७ वर्षांत संघटनेने नागपुरात भव्य गरबा महोत्सवाचे यशस्वी आयोजन करून एक सुरक्षित आणि कौटुंबिक वातावरण निर्माण केले आहे. त्याचप्रमाणे ३ वर्षांपासून आयोजित होणारा भव्य दहीहंडी उत्सव संपूर्ण विदर्भात नावाजला जात आहे.',
+        about_vision: 'एक असा सुसंस्कृत, स्वावलंबी आणि जागरूक समाज घडवणे, जिथे प्रत्येक युवकामध्ये छत्रपती शिवाजी महाराजांचे शौर्य, नीतिमत्ता आणि लोककल्याणकारी विचार रुजलेले असतील.',
+        about_mission: 'नागपूर व विदर्भातील उपेक्षित घटकांना शिक्षण, आरोग्य, आपत्कालीन मदत पुरवणे आणि पारंपारिक उत्सवांच्या माध्यमातून युवकांमध्ये राष्ट्रभक्ती व सामाजिक ऐक्य जागवणे.',
+        about_values: 'पारदर्शकता, बंधुभाव, महिलांचा सन्मान, निस्वार्थ सेवा आणि निसर्गाचे संरक्षण हे संघटनेच्या प्रत्येक कार्याचे मूलभूत अधिष्ठान आहे.',
+        about_tag1: 'बिगर राजकीय संघटना',
+        about_tag2: 'सर्वधर्मीय सामाजिक ऐक्य',
+        about_tag3: 'युवक सक्षमीकरण',
+      }));
     }
   };
 
@@ -659,6 +687,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           >
             <Calendar className="w-4 h-4" />
             <span>उत्सव व उपक्रम ({events.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('about')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'about'
+                ? 'bg-gradient-to-r from-saffron-600 to-amber-600 text-white shadow-saffron ring-2 ring-amber-300'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Shield className="w-4 h-4 text-amber-500" />
+            <span>आमच्याबद्दल माहिती संपादन</span>
           </button>
 
           <button
@@ -1961,6 +2001,342 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB: ABOUT US CMS (आमच्याबद्दल माहिती संपादन)
+            ========================================================================= */}
+        {activeTab === 'about' && (
+          <div className="space-y-6">
+            {/* Top Banner with Quick Actions */}
+            <div className="bg-gradient-to-r from-maroon-900 via-maroon-950 to-maroon-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center space-x-1.5 text-xs font-bold text-amber-300 bg-amber-400/20 px-3 py-1 rounded-full">
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>आमच्याबद्दल (About Us) माहिती व्यवस्थापन</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+                  संस्थेचा इतिहास, ध्येय व माहिती संपादन
+                </h2>
+                <p className="text-xs text-amber-100 max-w-2xl">
+                  येथून आपण मुख्य 'आमच्याबद्दल' पानाचा सर्व मजकूर, इतिहास, दृष्टीकोन (Vision), ध्येय (Mission), मूल्ये (Values) व वैशिष्ट्ये थेट बदलू शकता. येथे केलेले बदल त्वरित संपूर्ण वेबसाइटवर लागू होतात.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  className="bg-gradient-to-r from-saffron-500 to-amber-500 hover:from-saffron-600 hover:to-amber-600 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-lg flex items-center space-x-1.5 transition-all transform active:scale-95"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>बदल जतन करा</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetAboutToDefault}
+                  className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition-colors flex items-center space-x-1"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+                  <span>मूळ मजकूर</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Notification alert if saved */}
+            {settingsSaved && (
+              <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-3 rounded-2xl flex items-center space-x-2 text-xs font-bold animate-pulse shadow-sm">
+                <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span>'आमच्याबद्दल' माहिती यशस्वीरीत्या जतन झाली आहे! मुख्य वेबसाइटवरील बदल त्वरित अद्ययावत झाले आहेत.</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSettings} className="space-y-6">
+              {/* 1. Page Header Card */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
+                  <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-maroon-900">१. मुख्य मथळा व उपशीर्षक (Page Header & Subtitle)</h3>
+                    <p className="text-[11px] text-stone-500">'आमच्याबद्दल' पानावर सर्वात वर दिसणारे मुख्य शीर्षक व संस्थेचे ब्रीद</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">
+                      मुख्य शीर्षक (Page Title) <span className="text-saffron-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_title || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_title: e.target.value })}
+                      placeholder="उदा. आमच्याबद्दल माहिती"
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">
+                      उपशीर्षक / ब्रीदवाक्य (Subtitle / Tagline) <span className="text-saffron-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_subtitle || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_subtitle: e.target.value })}
+                      placeholder="उदा. श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर — १७ वर्षांची अविरत समाजसेवा..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. History & Background Card */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
+                  <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                    <BookOpen className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-maroon-900">२. स्थापना, पार्श्वभूमी व इतिहास (Organization History)</h3>
+                    <p className="text-[11px] text-stone-500">संस्थेचा इतिहास, २००७ ची स्थापना आणि १७ वर्षांचा गौरवशाली प्रवास</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">
+                      इतिहास मथळा (History Section Heading) <span className="text-saffron-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_history_heading || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_history_heading: e.target.value })}
+                      placeholder="उदा. छत्रपती शिवाजी महाराजांच्या लोककल्याणकारी विचारांची प्रेरणा"
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">
+                      इतिहास परिच्छेद १ - स्थापना व उद्देश (History Paragraph 1) <span className="text-saffron-600">*</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={settingsForm.about_history_p1 || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_history_p1: e.target.value })}
+                      placeholder="नागपूरच्या ऐतिहासिक भूमीत २००७ साली काही निष्ठावंत आणि समाजहितैषी तरुणांनी एकत्र येऊन..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari leading-relaxed"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">
+                      इतिहास परिच्छेद २ - उपक्रम व संस्कृती (History Paragraph 2) <span className="text-saffron-600">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settingsForm.about_history_p2 || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_history_p2: e.target.value })}
+                      placeholder="गेल्या १७ वर्षांत संघटनेने नागपुरात भव्य गरबा महोत्सवाचे यशस्वी आयोजन करून..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari leading-relaxed"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. 3 Highlights / Badges */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
+                  <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                    <Tag className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-maroon-900">३. ठळक वैशिष्ट्ये / टॅग्ज (3 Key Highlights)</h3>
+                    <p className="text-[11px] text-stone-500">इतिहास विभागाच्या खाली दिसणारे ३ प्रमुख वैशिष्ट्य बॅजेस</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">वैशिष्ट्य १ (Tag 1)</label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_tag1 || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_tag1: e.target.value })}
+                      placeholder="उदा. बिगर राजकीय संघटना"
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">वैशिष्ट्य २ (Tag 2)</label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_tag2 || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_tag2: e.target.value })}
+                      placeholder="उदा. सर्वधर्मीय सामाजिक ऐक्य"
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-stone-800 mb-1">वैशिष्ट्य ३ (Tag 3)</label>
+                    <input
+                      type="text"
+                      value={settingsForm.about_tag3 || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_tag3: e.target.value })}
+                      placeholder="उदा. युवक सक्षमीकरण"
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Vision, Mission & Values */}
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200 shadow-sm space-y-4">
+                <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
+                  <div className="p-2 bg-rose-100 text-rose-700 rounded-xl">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-maroon-900">४. दृष्टीकोन, ध्येय व मूल्ये (Vision, Mission & Core Values)</h3>
+                    <p className="text-[11px] text-stone-500">संस्थेचा मुख्य उद्देश, भविष्यातील दृष्टीकोन आणि कार्यमूल्ये</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-saffron-700 flex items-center space-x-1">
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>दृष्टीकोन (Vision Statement)</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={settingsForm.about_vision || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_vision: e.target.value })}
+                      placeholder="एक असा सुसंस्कृत, स्वावलंबी आणि जागरूक समाज घडवणे..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-amber-700 flex items-center space-x-1">
+                      <Target className="w-3.5 h-3.5" />
+                      <span>ध्येय (Mission Statement)</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={settingsForm.about_mission || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_mission: e.target.value })}
+                      placeholder="नागपूर व विदर्भातील उपेक्षित घटकांना शिक्षण, आरोग्य..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-emerald-700 flex items-center space-x-1">
+                      <HeartHandshake className="w-3.5 h-3.5" />
+                      <span>मूल्ये (Core Values)</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={settingsForm.about_values || ''}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, about_values: e.target.value })}
+                      placeholder="पारदर्शकता, बंधुभाव, महिलांचा सन्मान, निस्वार्थ सेवा..."
+                      className="w-full px-3.5 py-2.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none transition font-devanagari leading-relaxed"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="bg-amber-50/70 rounded-3xl p-6 border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-xs text-maroon-900">
+                  <div className="font-bold flex items-center space-x-1.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span>बदल जतन केल्यानंतर तात्काळ 'आमच्याबद्दल' पानावर अपडेट होतात.</span>
+                  </div>
+                  <div className="text-stone-500 text-[11px] mt-0.5">
+                    संगणक किंवा मोबाईलवर रिफ्रेश न करताही हे बदल थेट दिसतील.
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-3 w-full sm:w-auto">
+                  <button
+                    type="submit"
+                    className="flex-1 sm:flex-none bg-gradient-to-r from-saffron-600 to-amber-600 hover:from-saffron-700 hover:to-amber-700 text-white font-extrabold text-xs py-3 px-7 rounded-xl shadow-saffron flex items-center justify-center space-x-2 transition-all transform active:scale-95"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>बदल जतन करा (Save)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onNavigateHome}
+                    className="bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 font-bold text-xs py-3 px-4 rounded-xl flex items-center space-x-1.5 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-saffron-600" />
+                    <span>वेबसाइट पहा</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Preview Card */}
+              <div className="bg-white rounded-3xl p-6 border border-amber-300 shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+                  <div className="flex items-center space-x-2">
+                    <Eye className="w-4 h-4 text-saffron-600" />
+                    <h3 className="text-sm font-extrabold text-maroon-900">थेट पूर्वावलोकन (Live Preview)</h3>
+                  </div>
+                  <span className="text-[11px] bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-bold">
+                    वेबसाइटवर असे दिसेल
+                  </span>
+                </div>
+
+                {/* Preview Box */}
+                <div className="p-5 bg-gradient-to-b from-amber-50/50 to-white rounded-2xl border border-amber-100 space-y-4">
+                  <div className="text-center max-w-xl mx-auto">
+                    <h4 className="text-xl font-extrabold text-maroon-900 font-devanagari">
+                      {settingsForm.about_title || 'आमच्याबद्दल माहिती'}
+                    </h4>
+                    <p className="text-xs text-stone-600 mt-1">
+                      {settingsForm.about_subtitle}
+                    </p>
+                  </div>
+
+                  <div className="p-4 bg-white rounded-xl border border-amber-200/70 space-y-2">
+                    <h5 className="font-extrabold text-sm text-maroon-900">
+                      {settingsForm.about_history_heading}
+                    </h5>
+                    <p className="text-xs text-stone-700 leading-relaxed whitespace-pre-line">
+                      {settingsForm.about_history_p1}
+                    </p>
+                    <p className="text-xs text-stone-700 leading-relaxed whitespace-pre-line">
+                      {settingsForm.about_history_p2}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {settingsForm.about_tag1 && (
+                        <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full">
+                          ✓ {settingsForm.about_tag1}
+                        </span>
+                      )}
+                      {settingsForm.about_tag2 && (
+                        <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full">
+                          ✓ {settingsForm.about_tag2}
+                        </span>
+                      )}
+                      {settingsForm.about_tag3 && (
+                        <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full">
+                          ✓ {settingsForm.about_tag3}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </form>
           </div>
         )}
 

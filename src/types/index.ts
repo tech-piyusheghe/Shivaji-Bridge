@@ -96,4 +96,16 @@ export interface WebsiteSettings {
   total_beneficiaries: string;
   hero_title: string;
   hero_subtitle: string;
+  // About Page Customizable Content
+  about_title?: string;
+  about_subtitle?: string;
+  about_history_heading?: string;
+  about_history_p1?: string;
+  about_history_p2?: string;
+  about_vision?: string;
+  about_mission?: string;
+  about_values?: string;
+  about_tag1?: string;
+  about_tag2?: string;
+  about_tag3?: string;
 }

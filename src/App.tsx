@@ -135,7 +135,7 @@ export const App: React.FC = () => {
   const renderContent = () => {
     switch (currentPage) {
       case 'about':
-        return <AboutPage onNavigate={handleNavigate} />;
+        return <AboutPage settings={settings} onNavigate={handleNavigate} />;
       case 'events':
         return <EventsPage events={events} onNavigate={handleNavigate} />;
       case 'social-work':

@@ -28,7 +28,19 @@ const DEFAULT_SETTINGS: WebsiteSettings = {
   total_volunteers: '५००+',
   total_beneficiaries: '१५,०००+',
   hero_title: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर',
-  hero_subtitle: 'समाजसेवा, संस्कृती, एकता आणि जनकल्याण!'
+  hero_subtitle: 'समाजसेवा, संस्कृती, एकता आणि जनकल्याण!',
+  // About Page Default Content
+  about_title: 'आमच्याबद्दल माहिती',
+  about_subtitle: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर — १७ वर्षांची अविरत समाजसेवा आणि संस्कृती जतन',
+  about_history_heading: 'छत्रपती शिवाजी महाराजांच्या लोककल्याणकारी विचारांची प्रेरणा',
+  about_history_p1: "नागपूरच्या ऐतिहासिक भूमीत २००७ साली काही निष्ठावंत आणि समाजहितैषी तरुणांनी एकत्र येऊन 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना' ची स्थापना केली. या संघटनेचा मूळ उद्देश केवळ सण-उत्सव साजरे करणे नव्हे, तर उत्सवांच्या माध्यमातून समाजप्रबोधन, संस्कृती जतन आणि गरजूंची सेवा करणे हा राहिला आहे.",
+  about_history_p2: 'गेल्या १७ वर्षांत संघटनेने नागपुरात भव्य गरबा महोत्सवाचे यशस्वी आयोजन करून एक सुरक्षित आणि कौटुंबिक वातावरण निर्माण केले आहे. त्याचप्रमाणे ३ वर्षांपासून आयोजित होणारा भव्य दहीहंडी उत्सव संपूर्ण विदर्भात नावाजला जात आहे.',
+  about_vision: 'एक असा सुसंस्कृत, स्वावलंबी आणि जागरूक समाज घडवणे, जिथे प्रत्येक युवकामध्ये छत्रपती शिवाजी महाराजांचे शौर्य, नीतिमत्ता आणि लोककल्याणकारी विचार रुजलेले असतील.',
+  about_mission: 'नागपूर व विदर्भातील उपेक्षित घटकांना शिक्षण, आरोग्य, आपत्कालीन मदत पुरवणे आणि पारंपारिक उत्सवांच्या माध्यमातून युवकांमध्ये राष्ट्रभक्ती व सामाजिक ऐक्य जागवणे.',
+  about_values: 'पारदर्शकता, बंधुभाव, महिलांचा सन्मान, निस्वार्थ सेवा आणि निसर्गाचे संरक्षण हे संघटनेच्या प्रत्येक कार्याचे मूलभूत अधिष्ठान आहे.',
+  about_tag1: 'बिगर राजकीय संघटना',
+  about_tag2: 'सर्वधर्मीय सामाजिक ऐक्य',
+  about_tag3: 'युवक सक्षमीकरण'
 };
 
 const DEFAULT_EVENTS: EventItem[] = [
@@ -577,8 +589,28 @@ export function initializeStorage() {
   }
 
   const currentSettings = getLocal<WebsiteSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  let settingsNeedUpdate = false;
   if (!currentSettings.office_address || !currentSettings.office_address.includes('पारडी')) {
     currentSettings.office_address = 'पारडी, नागपूर, महाराष्ट्र - ४४००३५';
+    settingsNeedUpdate = true;
+  }
+  if (!currentSettings.about_title) {
+    Object.assign(currentSettings, {
+      about_title: DEFAULT_SETTINGS.about_title,
+      about_subtitle: DEFAULT_SETTINGS.about_subtitle,
+      about_history_heading: DEFAULT_SETTINGS.about_history_heading,
+      about_history_p1: DEFAULT_SETTINGS.about_history_p1,
+      about_history_p2: DEFAULT_SETTINGS.about_history_p2,
+      about_vision: DEFAULT_SETTINGS.about_vision,
+      about_mission: DEFAULT_SETTINGS.about_mission,
+      about_values: DEFAULT_SETTINGS.about_values,
+      about_tag1: DEFAULT_SETTINGS.about_tag1,
+      about_tag2: DEFAULT_SETTINGS.about_tag2,
+      about_tag3: DEFAULT_SETTINGS.about_tag3,
+    });
+    settingsNeedUpdate = true;
+  }
+  if (settingsNeedUpdate) {
     setLocal(STORAGE_KEYS.SETTINGS, currentSettings);
   }
 
@@ -620,12 +652,13 @@ export const DataService = {
     if (isConfigured && supabase) {
       try {
         const { data, error } = await supabase.from('website_settings').select('*').single();
-        if (!error && data) return data as WebsiteSettings;
+        if (!error && data) return { ...DEFAULT_SETTINGS, ...data } as WebsiteSettings;
       } catch (err) {
         console.warn('Supabase getSettings failed, using local fallback', err);
       }
     }
-    return getLocal<WebsiteSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+    const stored = getLocal<WebsiteSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+    return { ...DEFAULT_SETTINGS, ...stored };
   },
 
   async updateSettings(updates: Partial<WebsiteSettings>): Promise<WebsiteSettings> {
