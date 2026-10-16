@@ -88,10 +88,13 @@ const DEFAULT_EVENTS: EventItem[] = [
     year: '२०२४',
     image_url: '/images/raktdan/raktdan_main.jpg',
     gallery_images: [
+      '/images/raktdan/raktdan_dr_hedgewar_banner.jpg',
+      '/images/raktdan/raktdan_active_row.jpg',
       '/images/raktdan/raktdan_camp_setup.jpg',
       '/images/raktdan/raktdan_certificate_distribution.jpg',
       '/images/raktdan/raktdan_youth_donors.jpg',
       '/images/raktdan/raktdan_donor_felicitation.jpg',
+      '/images/raktdan/raktdan_shivaji_hall_felicitation.jpg',
       '/images/raktdan/raktdan_organizers.jpg'
     ],
     short_desc: 'शिवजयंती व वर्धापन दिनानिमित्त ५००+ रक्त बाटल्यांचे विक्रमी संकलन.',
@@ -334,6 +337,42 @@ const DEFAULT_GALLERY: GalleryImage[] = [
     description: 'रक्त संकलनाच्या काटेकोर नियमावलीसाठी शासकीय रक्तपेढीचे डॉक्टर आणि शिवाजी ब्रिगेडचे मुख्य मार्गदर्शक यांची चर्चा.',
     is_featured: false,
     order_index: 14,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-7',
+    title: 'डॉ. हेडगेवार रक्तकेंद्र व शिवाजी ब्रिगेड संपूर्ण टीम',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_dr_hedgewar_banner.jpg',
+    description: 'शासकीय मान्यताप्राप्त डॉ. हेडगेवार रक्तकेंद्राच्या मुख्य बॅनरखाली पदाधिकारी, वैद्यकीय चमू व रक्तदान करणारे स्वयंसेवक.',
+    is_featured: true,
+    order_index: 9,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-8',
+    title: 'रक्तदान शिबिर — रक्तदात्यांची अखंड रांग व आरोग्य तपासणी',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_active_row.jpg',
+    description: 'प्रशिक्षीत परिचारिकांच्या देखरेखीखाली एकाच वेळी अनेक रक्तदाते बेडवर रक्तदान करतानाचे विहंगम दृश्य.',
+    is_featured: false,
+    order_index: 15,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-9',
+    title: 'छत्रपती शिवाजी महाराज मूर्ती साक्षीने सन्मान सोहळा',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_shivaji_hall_felicitation.jpg',
+    description: 'भव्य सभागृहात छत्रपती शिवाजी महाराजांच्या मूर्तीसमोर रक्तदात्यांना विशेष सन्मान बॅग व अधिकृत प्रमाणपत्र प्रदान सोहळा.',
+    is_featured: true,
+    order_index: 16,
     created_at: new Date().toISOString()
   },
   {
@@ -646,13 +685,16 @@ export function initializeStorage() {
       eventsUpdated = true;
     }
     const bloodEvent = currentEvents.find(e => e.category === 'blood-donation');
-    if (bloodEvent && (bloodEvent.image_url !== '/images/raktdan/raktdan_main.jpg' || !bloodEvent.gallery_images || bloodEvent.gallery_images.length === 0)) {
+    if (bloodEvent && (bloodEvent.image_url !== '/images/raktdan/raktdan_main.jpg' || !bloodEvent.gallery_images || bloodEvent.gallery_images.length < 8)) {
       bloodEvent.image_url = '/images/raktdan/raktdan_main.jpg';
       bloodEvent.gallery_images = [
+        '/images/raktdan/raktdan_dr_hedgewar_banner.jpg',
+        '/images/raktdan/raktdan_active_row.jpg',
         '/images/raktdan/raktdan_camp_setup.jpg',
         '/images/raktdan/raktdan_certificate_distribution.jpg',
         '/images/raktdan/raktdan_youth_donors.jpg',
         '/images/raktdan/raktdan_donor_felicitation.jpg',
+        '/images/raktdan/raktdan_shivaji_hall_felicitation.jpg',
         '/images/raktdan/raktdan_organizers.jpg'
       ];
       eventsUpdated = true;
@@ -664,10 +706,10 @@ export function initializeStorage() {
 
   const currentGallery = getLocal<GalleryImage[]>(STORAGE_KEYS.GALLERY, []);
   const hasDahiHandiReal = currentGallery.some((g) => g.id === 'dh-1');
-  const hasRaktdanReal = currentGallery.some((g) => g.id === 'rd-1');
-  if (!hasDahiHandiReal || !hasRaktdanReal) {
+  const hasRaktdan9 = currentGallery.some((g) => g.id === 'rd-7');
+  if (!hasDahiHandiReal || !hasRaktdan9) {
     // Clean old dummy gal-3 and inject real raktdan photos
-    const filteredGallery = currentGallery.filter((g) => g.id !== 'gal-3' && !g.image_url.includes('blood_donation.jpg'));
+    const filteredGallery = currentGallery.filter((g) => g.id !== 'gal-3' && !g.image_url.includes('blood_donation.jpg') && !g.id.startsWith('rd-'));
     const realRaktdan = DEFAULT_GALLERY.filter((g) => g.category === 'blood-donation');
     // If empty or missing dahi handi, reset to full default
     if (!hasDahiHandiReal) {

@@ -157,11 +157,11 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({
               className="bg-white rounded-2xl overflow-hidden border border-amber-200/80 shadow-xs hover:shadow-saffron transition-all duration-300 cursor-pointer group flex flex-col"
             >
               {/* Photo Box */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-100">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-900">
                 <img
                   src={img.image_url}
                   alt={img.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

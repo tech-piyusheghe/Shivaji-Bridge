@@ -15,10 +15,13 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
 
   const raktdanPhotos = [
     { url: '/images/raktdan/raktdan_main.jpg', label: 'मुख्य: प्रत्यक्ष रक्तदान' },
+    { url: '/images/raktdan/raktdan_dr_hedgewar_banner.jpg', label: 'डॉ. हेडगेवार रक्तकेंद्र व संपूर्ण टीम' },
+    { url: '/images/raktdan/raktdan_active_row.jpg', label: 'रक्तदात्यांची अखंड रांग व तपासणी' },
     { url: '/images/raktdan/raktdan_camp_setup.jpg', label: 'शिबिर परिसर व बेड्स' },
-    { url: '/images/raktdan/raktdan_certificate_distribution.jpg', label: 'प्रमाणपत्र वाटप' },
+    { url: '/images/raktdan/raktdan_certificate_distribution.jpg', label: 'प्रमाणपत्र वाटप सोहळा' },
     { url: '/images/raktdan/raktdan_youth_donors.jpg', label: 'उत्साही युवा रक्तदाते' },
     { url: '/images/raktdan/raktdan_donor_felicitation.jpg', label: 'रक्तदात्यांचा सन्मान' },
+    { url: '/images/raktdan/raktdan_shivaji_hall_felicitation.jpg', label: 'शिवनेरी सभागृह सत्कार सोहळा' },
     { url: '/images/raktdan/raktdan_organizers.jpg', label: 'डॉक्टर व आयोजक' },
   ];
 
@@ -90,36 +93,42 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
       <div className="bg-white rounded-3xl overflow-hidden border border-amber-200/90 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-6 relative bg-stone-900 flex flex-col justify-between">
-            <div className="relative h-64 sm:h-76 w-full overflow-hidden">
+            <div className="relative h-72 sm:h-84 w-full bg-stone-950 flex items-center justify-center overflow-hidden">
+              {/* Ambient blurred backdrop so portrait photos look great without crop */}
+              <img
+                src={activeBloodPhoto}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-30 scale-110 pointer-events-none"
+              />
               <img
                 src={activeBloodPhoto}
                 alt="महारक्तदान शिबिर"
-                className="w-full h-full object-cover transition-all duration-300"
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-xl transition-all duration-300"
               />
-              <div className="absolute bottom-3 left-3 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+              <div className="absolute bottom-3 left-3 z-20 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
                 ५००+ बाटल्या संकलन
               </div>
             </div>
 
-            {/* Thumbnail Strip of All Original Photos */}
+            {/* Thumbnail Strip of All 9 Original Photos */}
             <div className="p-3 bg-stone-900/95 border-t border-stone-800">
               <div className="flex items-center justify-between text-xs text-stone-300 mb-2">
                 <span className="font-semibold text-amber-300 text-[11px] sm:text-xs">
-                  शिबिराची मूळ छायाचित्रे (६ फोटो):
+                  शिबिराची सर्व मूळ छायाचित्रे (९ फोटो):
                 </span>
                 <span className="text-[10px] sm:text-[11px] text-stone-400">
-                  फोटो बदलण्यासाठी क्लिक करा
+                  फोटो बदलण्यासाठी खाली क्लिक करा
                 </span>
               </div>
-              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5 sm:gap-2">
                 {raktdanPhotos.map((photo, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setActiveBloodPhoto(photo.url)}
-                    className={`relative aspect-4/3 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                    className={`relative aspect-square sm:aspect-[4/3] rounded-lg overflow-hidden border-2 bg-stone-900 transition-all cursor-pointer ${
                       activeBloodPhoto === photo.url
-                        ? 'border-rose-500 ring-2 ring-rose-400 scale-[1.05] shadow-md'
+                        ? 'border-rose-500 ring-2 ring-rose-400 scale-[1.08] shadow-md z-10'
                         : 'border-stone-700 opacity-70 hover:opacity-100 hover:border-amber-400'
                     }`}
                     title={photo.label}
@@ -129,9 +138,13 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
                       alt={photo.label}
                       className="w-full h-full object-cover"
                     />
-                    {idx === 0 && (
-                      <span className="absolute bottom-0.5 left-0.5 bg-black/80 text-[8px] text-white px-1 rounded font-bold">
+                    {idx === 0 ? (
+                      <span className="absolute bottom-0.5 left-0.5 bg-black/80 text-[7px] text-white px-1 rounded font-bold">
                         मुख्य
+                      </span>
+                    ) : (
+                      <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-[7px] text-white px-0.5 rounded font-mono">
+                        #{idx + 1}
                       </span>
                     )}
                   </button>
