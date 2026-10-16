@@ -86,7 +86,14 @@ const DEFAULT_EVENTS: EventItem[] = [
     category_label: 'आरोग्य सेवा',
     tradition_years: 'वार्षिक उपक्रम',
     year: '२०२४',
-    image_url: '/images/blood_donation.jpg',
+    image_url: '/images/raktdan/raktdan_main.jpg',
+    gallery_images: [
+      '/images/raktdan/raktdan_camp_setup.jpg',
+      '/images/raktdan/raktdan_certificate_distribution.jpg',
+      '/images/raktdan/raktdan_youth_donors.jpg',
+      '/images/raktdan/raktdan_donor_felicitation.jpg',
+      '/images/raktdan/raktdan_organizers.jpg'
+    ],
     short_desc: 'शिवजयंती व वर्धापन दिनानिमित्त ५००+ रक्त बाटल्यांचे विक्रमी संकलन.',
     full_desc: 'नागपुरातील गरजू रुग्णांना रक्ताचा तुटवडा भासू नये यासाठी शासकीय रक्तपेढ्यांच्या सहकार्याने महारक्तदान शिबिराचे आयोजन केले जाते. सर्व रक्तदात्यांना विशेष सन्मानपत्र व हेल्मेट/उपहार देऊन गौरवले जाते. शेकडो युवा स्वयंसेवक उत्साहाने रक्तदान करतात.',
     date_text: '१९ फेब्रुवारी (शिवजयंती) व १ मे',
@@ -258,15 +265,75 @@ const DEFAULT_GALLERY: GalleryImage[] = [
     created_at: new Date().toISOString()
   },
   {
-    id: 'gal-3',
-    title: 'रक्तदान शिबिर - युवा स्वयंसेवक सहभाग',
+    id: 'rd-1',
+    title: 'महारक्तदान शिबिर — युवा स्वयंसेवकांचे प्रत्यक्ष रक्तदान',
     category: 'blood-donation',
     category_label: 'रक्तदान शिबिर',
     year: '२०२४',
-    image_url: '/images/blood_donation.jpg',
-    description: '५०० पेक्षा जास्त रक्त बाटल्यांचे यशस्वी संकलन व डॉक्टरांचा सहभाग.',
+    image_url: '/images/raktdan/raktdan_main.jpg',
+    description: 'श्री छत्रपती शिवाजी ब्रिगेड आयोजित महारक्तदान शिबिरात रक्तदान करताना स्वयंसेवक व मंचावर उपस्थित सर्व सहकारी व मार्गदर्शक.',
+    is_featured: true,
+    order_index: 9,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-2',
+    title: 'रक्तदान शिबिर — भव्य मंडप व आरोग्य पथक व्यवस्था',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_camp_setup.jpg',
+    description: 'एकाच वेळी अनेक रक्तदात्यांसाठी सुसज्ज रेक्लायनर बेड्स, वैद्यकीय अधिकारी, परिचारिका आणि स्वयंसेवकांची तत्पर आरोग्य सेवा.',
     is_featured: true,
     order_index: 10,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-3',
+    title: 'रक्तदात्यांना सन्मानपत्र व विशेष भेटवस्तू प्रदान',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_certificate_distribution.jpg',
+    description: 'रक्तदान करणाऱ्या प्रत्येक दात्यास कृतज्ञतापूर्वक अधिकृत प्रमाणपत्र व सन्मान भेट देताना मान्यवर व ब्रिगेडचे पदाधिकारी.',
+    is_featured: false,
+    order_index: 11,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-4',
+    title: 'उत्साही युवा रक्तदाते — सन्मानपत्रासह गौरव क्षण',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_youth_donors.jpg',
+    description: 'जीवनदानाचा संकल्प पूर्ण करून अधिकृत प्रमाणपत्र व भेट पिशवीसह उपस्थित तरुण रक्तदाते व कार्यकर्ते.',
+    is_featured: true,
+    order_index: 12,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-5',
+    title: 'सक्रिय रक्तदात्याचा विशेष सन्मान व सत्कार सोहळा',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_donor_felicitation.jpg',
+    description: 'नियमित व आपत्कालीन रक्तदानात मोलाचे योगदान देणाऱ्या कार्यकर्त्याचा विशेष सत्कार करताना शिवाजी ब्रिगेड टीम.',
+    is_featured: false,
+    order_index: 13,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'rd-6',
+    title: 'डॉक्टर, आरोग्य अधिकारी व आयोजकांची नियोजन चर्चा',
+    category: 'blood-donation',
+    category_label: 'रक्तदान शिबिर',
+    year: '२०२४',
+    image_url: '/images/raktdan/raktdan_organizers.jpg',
+    description: 'रक्त संकलनाच्या काटेकोर नियमावलीसाठी शासकीय रक्तपेढीचे डॉक्टर आणि शिवाजी ब्रिगेडचे मुख्य मार्गदर्शक यांची चर्चा.',
+    is_featured: false,
+    order_index: 14,
     created_at: new Date().toISOString()
   },
   {
@@ -572,17 +639,42 @@ export function initializeStorage() {
     setLocal(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS);
   } else {
     const currentEvents = getLocal<EventItem[]>(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS);
+    let eventsUpdated = false;
     const dahiEvent = currentEvents.find(e => e.category === 'dahi-handi');
     if (dahiEvent && dahiEvent.image_url !== '/images/dahihandi/dahihandi_manavi_manora.jpg') {
       dahiEvent.image_url = '/images/dahihandi/dahihandi_manavi_manora.jpg';
+      eventsUpdated = true;
+    }
+    const bloodEvent = currentEvents.find(e => e.category === 'blood-donation');
+    if (bloodEvent && (bloodEvent.image_url !== '/images/raktdan/raktdan_main.jpg' || !bloodEvent.gallery_images || bloodEvent.gallery_images.length === 0)) {
+      bloodEvent.image_url = '/images/raktdan/raktdan_main.jpg';
+      bloodEvent.gallery_images = [
+        '/images/raktdan/raktdan_camp_setup.jpg',
+        '/images/raktdan/raktdan_certificate_distribution.jpg',
+        '/images/raktdan/raktdan_youth_donors.jpg',
+        '/images/raktdan/raktdan_donor_felicitation.jpg',
+        '/images/raktdan/raktdan_organizers.jpg'
+      ];
+      eventsUpdated = true;
+    }
+    if (eventsUpdated) {
       setLocal(STORAGE_KEYS.EVENTS, currentEvents);
     }
   }
 
   const currentGallery = getLocal<GalleryImage[]>(STORAGE_KEYS.GALLERY, []);
   const hasDahiHandiReal = currentGallery.some((g) => g.id === 'dh-1');
-  if (!hasDahiHandiReal) {
-    setLocal(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY);
+  const hasRaktdanReal = currentGallery.some((g) => g.id === 'rd-1');
+  if (!hasDahiHandiReal || !hasRaktdanReal) {
+    // Clean old dummy gal-3 and inject real raktdan photos
+    const filteredGallery = currentGallery.filter((g) => g.id !== 'gal-3' && !g.image_url.includes('blood_donation.jpg'));
+    const realRaktdan = DEFAULT_GALLERY.filter((g) => g.category === 'blood-donation');
+    // If empty or missing dahi handi, reset to full default
+    if (!hasDahiHandiReal) {
+      setLocal(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY);
+    } else {
+      setLocal(STORAGE_KEYS.GALLERY, [...filteredGallery, ...realRaktdan]);
+    }
   }
 
   const currentCommittee = getLocal<CommitteeMember[]>(STORAGE_KEYS.COMMITTEE, []);

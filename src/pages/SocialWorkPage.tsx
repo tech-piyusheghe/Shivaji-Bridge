@@ -1,6 +1,7 @@
-import React from 'react';
-import { Droplets, TreePine, GraduationCap, Heart, CheckCircle, Award } from 'lucide-react';
+import React, { useState } from 'react';
+import { Droplets, TreePine, GraduationCap, Heart, CheckCircle, Award, Image as ImageIcon } from 'lucide-react';
 import { EventItem } from '../types';
+import { EventDetailModal } from '../components/EventDetailModal';
 
 interface SocialWorkPageProps {
   events: EventItem[];
@@ -11,6 +12,20 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
   const bloodEvent = events.find(e => e.category === 'blood-donation');
   const treeEvent = events.find(e => e.category === 'tree-plantation');
   const communityEvent = events.find(e => e.category === 'community');
+
+  const raktdanPhotos = [
+    { url: '/images/raktdan/raktdan_main.jpg', label: 'मुख्य: प्रत्यक्ष रक्तदान' },
+    { url: '/images/raktdan/raktdan_camp_setup.jpg', label: 'शिबिर परिसर व बेड्स' },
+    { url: '/images/raktdan/raktdan_certificate_distribution.jpg', label: 'प्रमाणपत्र वाटप' },
+    { url: '/images/raktdan/raktdan_youth_donors.jpg', label: 'उत्साही युवा रक्तदाते' },
+    { url: '/images/raktdan/raktdan_donor_felicitation.jpg', label: 'रक्तदात्यांचा सन्मान' },
+    { url: '/images/raktdan/raktdan_organizers.jpg', label: 'डॉक्टर व आयोजक' },
+  ];
+
+  const [activeBloodPhoto, setActiveBloodPhoto] = useState<string>(
+    bloodEvent?.image_url || raktdanPhotos[0].url
+  );
+  const [showBloodDetailModal, setShowBloodDetailModal] = useState<boolean>(false);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 space-y-12">
@@ -74,14 +89,54 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
       {/* Detailed Section 1: Blood Donation Drive */}
       <div className="bg-white rounded-3xl overflow-hidden border border-amber-200/90 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-6 relative min-h-[260px] bg-stone-900">
-            <img
-              src="/images/blood_donation.jpg"
-              alt="Blood Donation Drive"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-3 left-3 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-              ५००+ बाटल्या संकलन
+          <div className="lg:col-span-6 relative bg-stone-900 flex flex-col justify-between">
+            <div className="relative h-64 sm:h-76 w-full overflow-hidden">
+              <img
+                src={activeBloodPhoto}
+                alt="महारक्तदान शिबिर"
+                className="w-full h-full object-cover transition-all duration-300"
+              />
+              <div className="absolute bottom-3 left-3 bg-rose-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+                ५००+ बाटल्या संकलन
+              </div>
+            </div>
+
+            {/* Thumbnail Strip of All Original Photos */}
+            <div className="p-3 bg-stone-900/95 border-t border-stone-800">
+              <div className="flex items-center justify-between text-xs text-stone-300 mb-2">
+                <span className="font-semibold text-amber-300 text-[11px] sm:text-xs">
+                  शिबिराची मूळ छायाचित्रे (६ फोटो):
+                </span>
+                <span className="text-[10px] sm:text-[11px] text-stone-400">
+                  फोटो बदलण्यासाठी क्लिक करा
+                </span>
+              </div>
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                {raktdanPhotos.map((photo, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveBloodPhoto(photo.url)}
+                    className={`relative aspect-4/3 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                      activeBloodPhoto === photo.url
+                        ? 'border-rose-500 ring-2 ring-rose-400 scale-[1.05] shadow-md'
+                        : 'border-stone-700 opacity-70 hover:opacity-100 hover:border-amber-400'
+                    }`}
+                    title={photo.label}
+                  >
+                    <img
+                      src={photo.url}
+                      alt={photo.label}
+                      className="w-full h-full object-cover"
+                    />
+                    {idx === 0 && (
+                      <span className="absolute bottom-0.5 left-0.5 bg-black/80 text-[8px] text-white px-1 rounded font-bold">
+                        मुख्य
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
@@ -111,14 +166,24 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
                 </div>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-stone-100 flex items-center justify-between">
+            <div className="pt-4 mt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-stone-500 font-medium">दरवर्षी १९ फेब्रुवारी व १ मे</span>
-              <button
-                onClick={() => onNavigate('contact')}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
-              >
-                रक्तदाता म्हणून नोंदणी करा
-              </button>
+              <div className="flex items-center space-x-2">
+                {bloodEvent && (
+                  <button
+                    onClick={() => setShowBloodDetailModal(true)}
+                    className="bg-amber-100 hover:bg-amber-200 text-maroon-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors"
+                  >
+                    सविस्तर माहिती व सर्व फोटो
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigate('contact')}
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
+                >
+                  रक्तदाता नोंदणी
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -229,6 +294,18 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
           </div>
         </div>
       </div>
+
+      {/* Modal for Blood Donation Details */}
+      {bloodEvent && (
+        <EventDetailModal
+          event={showBloodDetailModal ? bloodEvent : null}
+          onClose={() => setShowBloodDetailModal(false)}
+          onJoinClick={() => {
+            setShowBloodDetailModal(false);
+            onNavigate('join');
+          }}
+        />
+      )}
     </div>
   );
 };

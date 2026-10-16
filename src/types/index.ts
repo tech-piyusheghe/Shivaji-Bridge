@@ -7,6 +7,7 @@ export interface EventItem {
   tradition_years?: string;
   year: string;
   image_url: string;
+  gallery_images?: string[];
   short_desc: string;
   full_desc: string;
   date_text: string;
