@@ -146,6 +146,85 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [editingPhoto, setEditingPhoto] = useState<GalleryImage | null>(null);
   const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
 
+  // Cloud Database (Supabase) Sync State
+  const initialCloud = DataService.getCloudConfig();
+  const [cloudUrl, setCloudUrl] = useState(initialCloud.url);
+  const [cloudKey, setCloudKey] = useState(initialCloud.anonKey);
+  const [cloudTesting, setCloudTesting] = useState(false);
+  const [cloudStatusMsg, setCloudStatusMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [cloudSyncMsg, setCloudSyncMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  const handleSaveAndTestCloud = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCloudTesting(true);
+    setCloudStatusMsg(null);
+    const saveRes = DataService.saveCloudConfig(cloudUrl, cloudKey);
+    if (!saveRes.success) {
+      setCloudTesting(false);
+      setCloudStatusMsg({ text: saveRes.error || 'अवैध क्रेडेंशियल्स', isError: true });
+      return;
+    }
+    const testRes = await DataService.testCloudConnection();
+    setCloudTesting(false);
+    setCloudStatusMsg({ text: testRes.message, isError: !testRes.success });
+    if (testRes.success) {
+      onRefreshData();
+    }
+  };
+
+  const handleSyncAllToCloud = async () => {
+    if (!confirm('या मोबाईलमधील सर्व बदल (माहिती, उपक्रम, फोटो) Supabase क्लाउडवर पाठवायचे आहेत का? यामुळे हे बदल सर्व मोबाईलवर दिसू लागतील.')) return;
+    setCloudSyncing(true);
+    setCloudSyncMsg(null);
+    const res = await DataService.syncAllLocalDataToSupabase();
+    setCloudSyncing(false);
+    setCloudSyncMsg({ text: res.message, isError: !res.success });
+    if (res.success) {
+      onRefreshData();
+    }
+  };
+
+  const handleDisconnectCloud = () => {
+    if (!confirm('क्लाउड डेटाबेस जोडणी काढायची आहे का? त्यानंतर बदल फक्त याच डिव्हाइसवर स्थानिकपणे सेव्ह होतील.')) return;
+    DataService.clearCloudConfig();
+    setCloudUrl('');
+    setCloudKey('');
+    setCloudStatusMsg({ text: 'क्लाउड जोडणी काढण्यात आली. आता स्थानिक मोड सक्रिय आहे.', isError: false });
+    onRefreshData();
+  };
+
+  const handleExportBackup = () => {
+    const jsonStr = DataService.exportAllDataAsJson();
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `shivaji_brigade_data_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      const res = DataService.importAllDataFromJson(text);
+      if (res.success) {
+        alert(res.message);
+        onRefreshData();
+      } else {
+        alert(res.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   // Handle local image file selection with instant base64 preview
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -212,6 +291,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       'blood-donation': 'रक्तदान शिबिर',
       'tree-plantation': 'वृक्षारोपण',
       community: 'सामूहिक सोहळे',
+      vip: 'मान्यवर व सत्कार (VIP)',
       other: 'इतर उपक्रम',
     };
 
@@ -701,6 +781,30 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
       {/* Main Admin Workspace */}
       <div className="max-w-7xl mx-auto px-4 py-6">
+        {/* Device Sync Status Notice */}
+        {!isSupabaseConnected && (
+          <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 mb-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-900">
+            <div className="flex items-start sm:items-center space-x-3">
+              <div className="p-2 bg-amber-200 text-amber-800 rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                <AlertCircle className="w-5 h-5 text-amber-700" />
+              </div>
+              <div>
+                <h4 className="text-xs sm:text-sm font-bold text-maroon-900">
+                  📱 सध्या बदल फक्त याच मोबाईलमध्ये सेव्ह होत आहेत (स्थानिक मोड)
+                </h4>
+                <p className="text-[11px] sm:text-xs text-stone-600 mt-0.5">
+                  इतर सर्व लोकांच्या मोबाईल व संगणकावर बदल लाईव्ह दिसण्यासाठी खाली 'सेटिंग्ज' टॅबमध्ये Supabase जोडा किंवा १-क्लिक सिंक करा.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveTab('settings')}
+              className="bg-saffron-600 hover:bg-saffron-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-colors shrink-0 shadow-sm cursor-pointer"
+            >
+              डेटाबेस सेटिंग्ज पहा →
+            </button>
+          </div>
+        )}
         {/* Quick Pending Inquiries Alert Banner */}
         {totalPendingInquiries > 0 && activeTab !== 'inquiries' && (
           <div className="bg-gradient-to-r from-amber-500 via-saffron-600 to-amber-600 text-white rounded-2xl p-4 mb-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1430,6 +1534,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           <option value="blood-donation">रक्तदान शिबिर</option>
                           <option value="tree-plantation">वृक्षारोपण मोहीम</option>
                           <option value="community">सामूहिक सोहळे व शिक्षण</option>
+                          <option value="vip">मान्यवर व सत्कार (VIP)</option>
                           <option value="other">इतर समाजोपयोगी उपक्रम</option>
                         </select>
                       </div>
@@ -1579,6 +1684,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       <option value="blood-donation">रक्तदान</option>
                       <option value="tree-plantation">वृक्षारोपण</option>
                       <option value="community">सामूहिक सोहळे</option>
+                      <option value="vip">मान्यवर व सत्कार (VIP)</option>
                       <option value="other">इतर</option>
                     </select>
                   </div>
@@ -2707,22 +2813,197 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </form>
             </div>
 
-            {/* Supabase Connection Status Card */}
-            <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm space-y-3">
-              <div className="flex items-center space-x-2">
-                <Database className="w-5 h-5 text-saffron-600" />
-                <h3 className="font-extrabold text-sm text-stone-900">Supabase डेटाबेस जोडणी स्थिती</h3>
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50 text-xs text-stone-700 space-y-1">
-                <div>
-                  <strong>स्थिती:</strong>{' '}
-                  <span className={isSupabaseConnected ? 'text-emerald-600 font-bold' : 'text-amber-700 font-bold'}>
-                    {isSupabaseConnected ? '✓ Supabase Live Connected' : 'स्थानिक सुरक्षित डेटाबेस (LocalStorage)'}
-                  </span>
+            {/* Multi-Device Cloud Sync & Database Control Panel */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-amber-300/80 shadow-md space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2.5 bg-amber-100 text-saffron-700 rounded-2xl">
+                    <Database className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-maroon-900">
+                      🌐 सर्व उपकरणांवर बदल लाईव्ह करण्यासाठी (Multi-Device Live Sync)
+                    </h3>
+                    <p className="text-xs text-stone-500">
+                      तुम्ही केलेले बदल इतर सर्व मोबाईल आणि कॉम्प्युटरवर दिसण्यासाठी क्लाउड डेटाबेस व्यवस्थापन
+                    </p>
+                  </div>
                 </div>
-                <div className="text-stone-500 text-[11px]">
-                  प्रॉडक्शनमध्ये Supabase जोडण्यासाठी <code>.env</code> फाईलमध्ये <code>VITE_SUPABASE_URL</code> आणि <code>VITE_SUPABASE_ANON_KEY</code> प्रविष्ट करा.
-                  डेटाबेस स्कीमा <code>supabase/schema.sql</code> मध्ये उपलब्ध आहे.
+
+                <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-bold self-start sm:self-auto border">
+                  {isSupabaseConnected ? (
+                    <span className="text-emerald-700 bg-emerald-50 border-emerald-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                      ✓ Supabase Live Connected (सर्व उपकरणांवर लाईव्ह)
+                    </span>
+                  ) : (
+                    <span className="text-amber-800 bg-amber-50 border-amber-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                      स्थानिक मोड (फक्त या मोबाईलवर सेव्ह)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Informational Box Explaining the Issue */}
+              {!isSupabaseConnected && (
+                <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs text-stone-700 space-y-2">
+                  <div className="font-bold text-maroon-900 flex items-center space-x-1.5">
+                    <AlertCircle className="w-4 h-4 text-amber-600" />
+                    <span>मोबाईलमधील बदल इतरांना का दिसत नाहीत?</span>
+                  </div>
+                  <p className="leading-relaxed text-stone-600">
+                    सध्या वेबसाइट <strong>स्थानिक ब्राउझर स्टोरेज (LocalStorage)</strong> मध्ये चालत आहे. तुम्ही ॲडमिन पॅनेलमधून जे काही बदल केले आहेत ते फक्त तुमच्या याच मोबाईलमध्ये सेव्ह आहेत. इतर कोणाच्याही मोबाईलवर किंवा लॅपटॉपवर हे बदल दिसण्यासाठी खालील २ पैकी १ सोपा पर्याय वापरा:
+                  </p>
+                </div>
+              )}
+
+              {/* Grid: Option 1 (Cloud Supabase) & Option 2 (Direct Backup Transfer) */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Option 1: Supabase Configuration Form */}
+                <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-xs sm:text-sm text-stone-900 flex items-center space-x-1.5">
+                        <Sparkles className="w-4 h-4 text-saffron-600" />
+                        <span>पर्याय १: मोफत Supabase क्लाउड डेटाबेस जोडा</span>
+                      </h4>
+                      {isSupabaseConnected && (
+                        <button
+                          type="button"
+                          onClick={handleDisconnectCloud}
+                          className="text-[11px] text-rose-600 hover:text-rose-700 font-semibold underline cursor-pointer"
+                        >
+                          डिस्कनेक्ट करा
+                        </button>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleSaveAndTestCloud} className="space-y-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Supabase Project URL:
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="उदा. https://xxxxxx.supabase.co"
+                          value={cloudUrl}
+                          onChange={(e) => setCloudUrl(e.target.value)}
+                          className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-xl focus:border-saffron-500 outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                          Supabase Anon Public API Key:
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6Ikp..."
+                          value={cloudKey}
+                          onChange={(e) => setCloudKey(e.target.value)}
+                          className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-xl focus:border-saffron-500 outline-none font-mono"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button
+                          type="submit"
+                          disabled={cloudTesting}
+                          className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors disabled:opacity-50 cursor-pointer shadow-xs flex items-center space-x-1.5"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                          <span>{cloudTesting ? 'जोडणी तपासत आहे...' : 'कनेक्शन तपासा व सेव्ह करा'}</span>
+                        </button>
+
+                        {isSupabaseConnected && (
+                          <button
+                            type="button"
+                            onClick={handleSyncAllToCloud}
+                            disabled={cloudSyncing}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors disabled:opacity-50 cursor-pointer shadow-xs flex items-center space-x-1.5"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{cloudSyncing ? 'सिंक होत आहे...' : '🚀 स्थानिक डेटा क्लाउडवर पाठवा'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {cloudStatusMsg && (
+                        <div
+                          className={`p-2.5 rounded-xl text-xs ${
+                            cloudStatusMsg.isError
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold'
+                          }`}
+                        >
+                          {cloudStatusMsg.text}
+                        </div>
+                      )}
+
+                      {cloudSyncMsg && (
+                        <div
+                          className={`p-2.5 rounded-xl text-xs ${
+                            cloudSyncMsg.isError
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold'
+                          }`}
+                        >
+                          {cloudSyncMsg.text}
+                        </div>
+                      )}
+                    </form>
+                  </div>
+
+                  <div className="pt-3 border-t border-stone-200/80 text-[11px] text-stone-500 space-y-1">
+                    <p className="font-semibold text-stone-700">Supabase कसे मिळवायचे? (मोफत):</p>
+                    <p>१. <code>supabase.com</code> वर जाऊन मोफत अकाउंट तयार करा.</p>
+                    <p>२. <code>Project Settings → API</code> मधून Project URL व Anon Key कॉपी करा.</p>
+                    <p>३. <code>SQL Editor</code> मध्ये <code>supabase/schema.sql</code> मधील कोड पेस्ट करून Run करा.</p>
+                  </div>
+                </div>
+
+                {/* Option 2: JSON Backup & Device Transfer */}
+                <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <h4 className="font-bold text-xs sm:text-sm text-stone-900 flex items-center space-x-1.5">
+                      <Download className="w-4 h-4 text-blue-600" />
+                      <span>पर्याय २: थेट बॅकअप फाईल (Supabase शिवाय!)</span>
+                    </h4>
+                    <p className="text-xs text-stone-600 leading-relaxed">
+                      जर तुम्हाला क्लाउड डेटाबेस जोडायचा नसेल, तर तुम्ही या मोबाईलमधील सर्व डेटा एका क्लिकवर JSON फाईल म्हणून डाउनलोड करू शकता आणि दुसऱ्या कोणत्याही फोन किंवा कॉम्प्युटरवर अपलोड करू शकता.
+                    </p>
+
+                    <div className="space-y-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={handleExportBackup}
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 transition-colors cursor-pointer shadow-xs"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>सर्व डेटा बॅकअप डाऊनलोड करा (JSON Backup)</span>
+                      </button>
+
+                      <div className="p-3 bg-white rounded-xl border border-stone-200 text-xs space-y-1.5">
+                        <label className="block font-bold text-stone-700">
+                          दुसऱ्या फोनमध्ये बॅकअप इम्पोर्ट करा:
+                        </label>
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          onChange={handleImportBackup}
+                          className="w-full text-xs text-stone-600 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 cursor-pointer"
+                        />
+                        <span className="text-[10px] text-stone-400 block">
+                          डाऊनलोड केलेली <code>.json</code> फाईल निवडा. सर्व डेटा त्वरित लोड होईल.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/80 text-[11px] text-amber-900 leading-relaxed">
+                    💡 <strong>डेव्हलपरसाठी टीप:</strong> जर तुम्ही बॅकअप फाईल प्रोजेक्ट कोडमध्ये समाविष्ट केली, तर सर्व युजर्सना कोणत्याही डेटाबेसशिवाय कायमस्वरूपी तो डेटा दिसेल.
+                  </div>
                 </div>
               </div>
             </div>
@@ -3072,6 +3353,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         'blood-donation': 'रक्तदान शिबिर',
                         'tree-plantation': 'वृक्षारोपण',
                         community: 'सामूहिक सोहळे',
+                        vip: 'मान्यवर व सत्कार (VIP)',
+                        other: 'इतर उपक्रम',
                       };
                       setEditingPhoto({ ...editingPhoto, category: cat, category_label: labels[cat] || cat });
                     }}
@@ -3082,6 +3365,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <option value="blood-donation">रक्तदान शिबिर</option>
                     <option value="tree-plantation">वृक्षारोपण</option>
                     <option value="community">सामूहिक सोहळे</option>
+                    <option value="vip">मान्यवर व सत्कार (VIP)</option>
+                    <option value="other">इतर उपक्रम</option>
                   </select>
                 </div>
                 <div>

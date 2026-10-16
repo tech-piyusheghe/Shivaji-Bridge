@@ -29,6 +29,20 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
     bloodEvent?.image_url || raktdanPhotos[0].url
   );
   const [showBloodDetailModal, setShowBloodDetailModal] = useState<boolean>(false);
+  const [selectedEventModal, setSelectedEventModal] = useState<EventItem | null>(null);
+
+  const treePhotos = [
+    { url: '/images/tree_plantation/tree_plantation_newspaper.jpeg', label: 'वृत्तपत्र वार्ता: पारडी वृक्षारोपण' },
+    { url: '/images/tree_plantation.jpg', label: 'वृक्षारोपण मोहीम व स्वयंसेवक' }
+  ];
+  const [activeTreePhoto, setActiveTreePhoto] = useState<string>(treePhotos[0].url);
+
+  const samuhikPhotos = [
+    { url: '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg', label: 'सामूहिक विवाह सोहळा मुख्य मंच' },
+    { url: '/images/samuhik_sohla/samuhik_sohla_newspaper.jpeg', label: 'वृत्तपत्र वार्ता: १९ जोडप्यांचा विवाह' },
+    { url: '/images/community_service.jpg', label: 'विद्यार्थी सत्कार व साहित्य वाटप' }
+  ];
+  const [activeSamuhikPhoto, setActiveSamuhikPhoto] = useState<string>(samuhikPhotos[0].url);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 space-y-12">
@@ -215,41 +229,82 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
               </h2>
               <p className="text-stone-600 text-xs sm:text-sm leading-relaxed">
                 {treeEvent?.full_desc ||
-                  'केवळ झाडे लावून फोटो काढणे नव्हे, तर झाडे मोठी होईपर्यंत त्यांचे संगोपन करणे हे शिवाजी ब्रिगेडचे धोरण आहे. पिंपळ, वड, जांभूळ, करंज, कडूनिंब अशा देशी वृक्षांचे संवर्धन केले जाते.'}
+                  'पर्यावरण संवर्धनाचा संदेश देत श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पूनापूर पारडी भागातील भगवान वाठ सोसायटी व परिसरात वृक्षारोपणाचा उपक्रम राबविण्यात आला. केवळ झाडे लावून फोटो काढणे नव्हे, तर झाडे मोठी होईपर्यंत त्यांचे संगोपन करणे हे ब्रिगेडचे धोरण आहे.'}
               </p>
               <div className="space-y-1.5 pt-2 text-xs text-stone-700">
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span>शहरातील रिकाम्या जागा व टेकड्यांवर लागवड</span>
+                  <span>भगवान वाठ सोसायटी, पूनापूर पारडी व शहरातील जागांवर लागवड</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span>स्थानिक शाळांच्या विद्यार्थ्यांमध्ये पर्यावरण जागृती</span>
+                  <span>स्थानिक शाळांच्या विद्यार्थ्यांमध्ये पर्यावरण संवर्धन जागृती</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span>उन्हाळ्यात नियमित पाणी देण्याची स्वयंसेवक व्यवस्था</span>
+                  <span>उन्हाळ्यात नियमित पाणी व देखभालीची स्वयंसेवक व्यवस्था</span>
                 </div>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-stone-100 flex items-center justify-between">
-              <span className="text-xs text-stone-500 font-medium">पावसाळा विशेष मोहीम</span>
-              <button
-                onClick={() => onNavigate('join')}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
-              >
-                वृक्ष मित्र म्हणून जोडा
-              </button>
+            <div className="pt-4 mt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-stone-500 font-medium">भगवान वाठ सोसायटी, पूनापूर पारडी</span>
+              <div className="flex items-center space-x-2">
+                {treeEvent && (
+                  <button
+                    onClick={() => setSelectedEventModal(treeEvent)}
+                    className="bg-amber-100 hover:bg-amber-200 text-maroon-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                  >
+                    वृत्तपत्र व सविस्तर फोटो
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigate('join')}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
+                >
+                  वृक्ष मित्र म्हणून जोडा
+                </button>
+              </div>
             </div>
           </div>
-          <div className="lg:col-span-6 relative min-h-[260px] bg-stone-900 order-1 lg:order-2">
-            <img
-              src="/images/tree_plantation.jpg"
-              alt="Tree Plantation Drive"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-3 right-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-              ५,०००+ वृक्ष लागवड
+          <div className="lg:col-span-6 relative bg-stone-900 flex flex-col justify-between order-1 lg:order-2">
+            <div className="relative h-72 sm:h-84 w-full bg-stone-950 flex items-center justify-center overflow-hidden">
+              <img
+                src={activeTreePhoto}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-40 scale-110 pointer-events-none"
+              />
+              <img
+                src={activeTreePhoto}
+                alt="Tree Plantation Drive"
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-2xl transition-all duration-300"
+              />
+              <div className="absolute bottom-3 right-3 z-20 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+                ५,०००+ वृक्ष लागवड
+              </div>
+            </div>
+
+            <div className="p-3 bg-stone-950/90 border-t border-white/10">
+              <div className="text-[11px] text-emerald-300 font-semibold mb-1.5 flex items-center">
+                <ImageIcon className="w-3.5 h-3.5 mr-1" />
+                <span>वृक्षारोपणाची छायाचित्रे व वृत्तपत्र कात्रण:</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {treePhotos.map((photo, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveTreePhoto(photo.url)}
+                    className={`relative rounded-lg overflow-hidden border-2 transition-transform h-14 flex items-center bg-stone-900 px-2 gap-2 text-left cursor-pointer ${
+                      activeTreePhoto === photo.url
+                        ? 'border-emerald-400 scale-[1.02] shadow-md'
+                        : 'border-white/30 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={photo.url} alt="" className="w-10 h-10 object-cover rounded shrink-0" />
+                    <span className="text-[10px] text-white truncate font-medium">{photo.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -258,63 +313,104 @@ export const SocialWorkPage: React.FC<SocialWorkPageProps> = ({ events, onNaviga
       {/* Detailed Section 3: Community & Education */}
       <div className="bg-white rounded-3xl overflow-hidden border border-amber-200/90 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-6 relative min-h-[260px] bg-stone-900">
-            <img
-              src="/images/community_service.jpg"
-              alt="Community Welfare Drive"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-3 left-3 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-              शैक्षणिक किट वाटप
+          <div className="lg:col-span-6 relative bg-stone-900 flex flex-col justify-between">
+            <div className="relative h-72 sm:h-84 w-full bg-stone-950 flex items-center justify-center overflow-hidden">
+              <img
+                src={activeSamuhikPhoto}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-40 scale-110 pointer-events-none"
+              />
+              <img
+                src={activeSamuhikPhoto}
+                alt="Community & Samuhik Vivah"
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-2xl transition-all duration-300"
+              />
+              <div className="absolute bottom-3 left-3 z-20 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+                १९ जोडप्यांचा सामूहिक विवाह
+              </div>
+            </div>
+
+            <div className="p-3 bg-stone-950/90 border-t border-white/10">
+              <div className="text-[11px] text-blue-300 font-semibold mb-1.5 flex items-center">
+                <ImageIcon className="w-3.5 h-3.5 mr-1" />
+                <span>सामूहिक विवाह सोहळा व समाजकार्य फोटो:</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {samuhikPhotos.map((photo, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveSamuhikPhoto(photo.url)}
+                    className={`relative rounded-lg overflow-hidden border-2 transition-transform h-14 flex items-center bg-stone-900 px-2 gap-1.5 text-left cursor-pointer ${
+                      activeSamuhikPhoto === photo.url
+                        ? 'border-blue-400 scale-[1.02] shadow-md'
+                        : 'border-white/30 opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={photo.url} alt="" className="w-10 h-10 object-cover rounded shrink-0" />
+                    <span className="text-[9px] text-white truncate font-medium">{photo.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+
           <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between">
             <div className="space-y-3">
               <span className="text-xs font-bold text-blue-600 uppercase tracking-wide">
-                शिक्षण व संस्कार
+                सामूहिक विवाह व जनकल्याण
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold text-maroon-900 leading-snug">
-                सामूहिक सोहळे, गुणवंत विद्यार्थी सत्कार व मदत
+                पारडीत भव्य सामूहिक विवाह सोहळा — १९ जोडप्यांचा शाही विवाह
               </h2>
               <p className="text-stone-600 text-xs sm:text-sm leading-relaxed">
-                {communityEvent?.full_desc ||
-                  'गरजू कुटुंबांतील विद्यार्थ्यांना शिक्षणासाठी कोणतीही अडचण येऊ नये यासाठी वह्या, पुस्तके व शालेय साहित्याचे वाटप केले जाते. तसेच १० वी व १२ वी च्या गुणवंत विद्यार्थ्यांचा विशेष सत्कार सोहळा आयोजित केला जातो.'}
+                श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पारडी येथील वाटिका सेलिब्रेशन लॉन येथे १९ फेब्रुवारी (शिवजयंती) रोजी १९ जोडप्यांचा भव्य सामूहिक विवाह सोहळा पार पडला. या सोहळ्याला महंत मौनी महाराज, श्रीमंत राजे मुधोजी भोसले, आमदार कृष्णा खोपडे यांच्यासह नागपुरातील नामवंत मान्यवरांची उपस्थिती लाभली.
               </p>
               <div className="space-y-1.5 pt-2 text-xs text-stone-700">
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span>१,०००+ गरजू विद्यार्थ्यांना दरवर्षी शैक्षणिक साहित्य</span>
+                  <span>१९ जोडप्यांचे मोफत पारंपरिक विवाह विधी व संसारोपयोगी भेटवस्तू</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <span>१,०००+ गरजू विद्यार्थ्यांना दरवर्षी वह्या, पुस्तके व शालेय साहित्य</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600" />
                   <span>ज्येष्ठ नागरिकांचा आणि समाजसेवकांचा जीवनगौरव सत्कार</span>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span>स्पर्धा परीक्षांसाठी विनामूल्य मार्गदर्शन कार्यशाळा</span>
-                </div>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-stone-100 flex items-center justify-between">
-              <span className="text-xs text-stone-500 font-medium">शैक्षणिक वर्षारंभ व वार्षिक सोहळा</span>
-              <button
-                onClick={() => onNavigate('contact')}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
-              >
-                विद्यार्थी मदतीसाठी संपर्क करा
-              </button>
+            <div className="pt-4 mt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-stone-500 font-medium">वाटिका सेलिब्रेशन लॉन, पारडी, नागपूर</span>
+              <div className="flex items-center space-x-2">
+                {communityEvent && (
+                  <button
+                    onClick={() => setSelectedEventModal(communityEvent)}
+                    className="bg-amber-100 hover:bg-amber-200 text-maroon-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                  >
+                    सविस्तर माहिती व सर्व फोटो
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigate('contact')}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
+                >
+                  मदतीसाठी संपर्क करा
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Modal for Blood Donation Details */}
-      {bloodEvent && (
+      {/* Modal for Event Details */}
+      {selectedEventModal && (
         <EventDetailModal
-          event={showBloodDetailModal ? bloodEvent : null}
-          onClose={() => setShowBloodDetailModal(false)}
+          event={selectedEventModal}
+          onClose={() => setSelectedEventModal(null)}
           onJoinClick={() => {
-            setShowBloodDetailModal(false);
+            setSelectedEventModal(null);
             onNavigate('join');
           }}
         />

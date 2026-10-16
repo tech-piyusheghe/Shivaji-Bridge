@@ -2,7 +2,7 @@ export interface EventItem {
   id: string;
   title: string;
   slug: string;
-  category: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'other';
+  category: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'vip' | 'other';
   category_label: string;
   tradition_years?: string;
   year: string;
@@ -20,7 +20,7 @@ export interface EventItem {
 export interface GalleryImage {
   id: string;
   title: string;
-  category: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'other';
+  category: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'vip' | 'other';
   category_label: string;
   year: string;
   image_url: string;

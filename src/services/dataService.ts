@@ -1,4 +1,12 @@
-import { supabase, isConfigured } from './supabase';
+import {
+  supabase,
+  isConfigured,
+  reinitSupabase,
+  getSupabaseConfig,
+  saveSupabaseRuntimeConfig,
+  clearSupabaseRuntimeConfig,
+  testSupabaseConnection
+} from './supabase';
 import {
   EventItem,
   GalleryImage,
@@ -114,27 +122,36 @@ const DEFAULT_EVENTS: EventItem[] = [
     tradition_years: 'पर्यावरण रक्षण',
     year: '२०२४',
     image_url: '/images/tree_plantation.jpg',
-    short_desc: 'नागपूर शहर व परिसरात ५,००० हून अधिक देशी झाडांची लागवड व संवर्धन मोहीम.',
-    full_desc: 'पर्यावरणाचा समतोल राखण्यासाठी केवळ झाडे लावणेच नाही तर त्यांच्या संरक्षणाची संपूर्ण जबाबदारी ब्रिगेडचे स्वयंसेवक घेतात. वड, पिंपळ, कडूनिंब यांसारख्या देशी वृक्षांची लागवड केली जाते आणि त्यांचे जिओ-टॅगिंग करून पाणी देण्याची व्यवस्था केली जाते.',
+    gallery_images: [
+      '/images/tree_plantation/tree_plantation_newspaper.jpeg',
+      '/images/tree_plantation.jpg'
+    ],
+    short_desc: 'नागपूर शहर, भगवान वाठ सोसायटी व परिसरात ५,००० हून अधिक देशी झाडांची लागवड व संवर्धन मोहीम.',
+    full_desc: 'पर्यावरणाचा समतोल राखण्यासाठी केवळ झाडे लावणेच नाही तर त्यांच्या संरक्षणाची संपूर्ण जबाबदारी ब्रिगेडचे स्वयंसेवक घेतात. पूनापूर पारडी भागातील भगवान वाठ सोसायटी व परिसरात वड, पिंपळ, कडूनिंब यांसारख्या देशी वृक्षांची लागवड केली जाते आणि त्यांचे जिओ-टॅगिंग करून पाणी देण्याची व्यवस्था केली जाते.',
     date_text: 'पावसाळा (जुलै - ऑगस्ट)',
-    location: 'नागपूर परिसर, टेकड्या व शाळा परिसर',
+    location: 'भगवान वाठ सोसायटी, पूनापूर पारडी, नागपूर',
     is_featured: true,
     published: true,
     created_at: new Date().toISOString()
   },
   {
     id: 'evt-5',
-    title: 'सामूहिक सोहळे व विद्यार्थी सत्कार',
+    title: 'सामूहिक विवाह सोहळा, विद्यार्थी सत्कार व जनकल्याण',
     slug: 'community-welfare-event',
     category: 'community',
-    category_label: 'सामाजिक सोहळे',
-    tradition_years: 'सतत उपक्रम',
+    category_label: 'सामूहिक सोहळे',
+    tradition_years: 'वार्षिक सोहळा',
     year: '२०२४',
-    image_url: '/images/community_service.jpg',
-    short_desc: 'गुणवंत विद्यार्थ्यांचा सत्कार, मोफत वह्या-पुस्तके वाटप व ज्येष्ठ नागरिकांचा सन्मान.',
-    full_desc: 'समाजातील आर्थिक दुर्बल घटकातील विद्यार्थ्यांना शिक्षणासाठी सर्वतोपरी मदत केली जाते. गुणवंत विद्यार्थ्यांना शिष्यवृत्ती व ज्येष्ठ समाजसेवकांचा छत्रपती शिवाजी महाराज जीवनगौरव पुरस्काराने सत्कार केला जातो.',
-    date_text: 'वर्षभर वेळोवेळी',
-    location: 'समाज भवन सभागृह, नागपूर',
+    image_url: '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg',
+    gallery_images: [
+      '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg',
+      '/images/samuhik_sohla/samuhik_sohla_newspaper.jpeg',
+      '/images/community_service.jpg'
+    ],
+    short_desc: '१९ फेब्रुवारी शिवजयंती निमित्त १९ जोडप्यांचा भव्य सामूहिक विवाह सोहळा, गुणवंत विद्यार्थी सत्कार व शैक्षणिक साहित्य वाटप.',
+    full_desc: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पारडी येथील वाटिका सेलिब्रेशन लॉन येथे शिवजयंती निमित्त १९ जोडप्यांचा भव्य सामूहिक विवाह सोहळा पार पडला. या सोहळ्याला महंत मौनी महाराज, श्रीमंत राजे मुधोजी भोसले, आमदार कृष्णा खोपडे यांच्यासह अनेक मान्यवरांची उपस्थिती लाभली. याशिवाय दरवर्षी शेकडो गरजू विद्यार्थ्यांना मोफत वह्या-पुस्तके वाटप, शिष्यवृत्ती व ज्येष्ठ समाजसेवकांचा छत्रपती शिवाजी महाराज जीवनगौरव पुरस्काराने सत्कार केला जातो.',
+    date_text: '१९ फेब्रुवारी (शिवजयंती) व वर्षभर',
+    location: 'वाटिका सेलिब्रेशन लॉन, पारडी, नागपूर',
     is_featured: true,
     published: true,
     created_at: new Date().toISOString()
@@ -152,6 +169,28 @@ const DEFAULT_EVENTS: EventItem[] = [
     full_desc: 'पूर असो वा इतर नैसर्गिक आपत्ती, शिवाजी ब्रिगेडचे तरुण नेहमी मदतीला धावून जातात. गरजू नागरिकांना किराणा किट, आरोग्य सुविधा व कायदेविषयक मार्गदर्शन शिबिरे घेतली जातात.',
     date_text: 'वर्षभर गरजेनुसार',
     location: 'संपूर्ण नागपूर जिल्हा',
+    is_featured: true,
+    published: true,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'evt-7',
+    title: 'मान्यवर उपस्थिती व सत्कार सोहळे (VIP)',
+    slug: 'vip-guests-and-felicitations',
+    category: 'vip',
+    category_label: 'मान्यवर व सत्कार',
+    tradition_years: 'गौरवशाली उपस्थिती',
+    year: '२०२४',
+    image_url: '/images/vip/vip_nitin_gadkari_felicitation.jpeg',
+    gallery_images: [
+      '/images/vip/vip_nitin_gadkari_felicitation.jpeg',
+      '/images/vip/vip_dignitary_stage_felicitation.jpeg',
+      '/images/vip/vip_nitin_gadkari_youth_visit.jpeg'
+    ],
+    short_desc: 'केंद्रीय मंत्री मा. श्री. नितीन गडकरी जी यांच्यासह विदर्भातील अनेक नामवंत नेत्यांची व संतांची कार्यक्रमांना उपस्थिती.',
+    full_desc: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेच्या विविध सामाजिक, सांस्कृतिक व जनकल्याणकारी उपक्रमांना केंद्रीय रस्ते वाहतूक व महामार्ग मंत्री मा. श्री. नितीन गडकरी जी, श्रीमंत राजे मुधोजी भोसले, आमदार, खासदार व विविध क्षेत्रांतील मान्यवरांनी उपस्थित राहून प्रोत्साहन दिले आहे. संघटनेच्या कार्यकर्त्यांचा सत्कार आणि मार्गदर्शन करून शिवरायांच्या विचारांचा गौरव मान्यवरांनी केला आहे.',
+    date_text: 'वेळोवेळी आयोजित सोहळे',
+    location: 'नागपूर',
     is_featured: true,
     published: true,
     created_at: new Date().toISOString()
@@ -384,7 +423,7 @@ const DEFAULT_GALLERY: GalleryImage[] = [
     image_url: '/images/tree_plantation.jpg',
     description: 'युवा स्वयंसेवकांसह शेकडो रोपांची लागवड आणि संवर्धनाची प्रतिज्ञा.',
     is_featured: true,
-    order_index: 11,
+    order_index: 17,
     created_at: new Date().toISOString()
   },
   {
@@ -396,7 +435,79 @@ const DEFAULT_GALLERY: GalleryImage[] = [
     image_url: '/images/community_service.jpg',
     description: 'गरजू विद्यार्थ्यांना मोफत शैक्षणिक साहित्य वाटप व ज्येष्ठ नागरिकांचा गौरव.',
     is_featured: true,
-    order_index: 12,
+    order_index: 18,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'ssh-1',
+    title: 'पारडीत भव्य सामूहिक विवाह सोहळा — पदाधिकारी व सर्व आयोजक मंच',
+    category: 'community',
+    category_label: 'सामूहिक सोहळे',
+    year: '२०२४',
+    image_url: '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg',
+    description: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पारडी येथे आयोजित सामूहिक विवाह सोहळा — मंचावर अध्यक्ष संजय तुरकर, सर्व मुख्य पदाधिकारी व मार्गदर्शक पारंपरिक भगवा फेटा परिधान करून उपस्थित.',
+    is_featured: true,
+    order_index: 19,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'ssh-2',
+    title: 'वृत्तपत्र वार्ता: पारडीत १९ जोडप्यांचा ऐतिहासिक सामूहिक विवाह सोहळा',
+    category: 'community',
+    category_label: 'सामूहिक सोहळे',
+    year: '२०२४',
+    image_url: '/images/samuhik_sohla/samuhik_sohla_newspaper.jpeg',
+    description: '१९ फेब्रुवारी शिवजयंती निमित्त वाटिका सेलिब्रेशन लॉन, पारडी येथे १९ जोडप्यांचा शाही विवाह सोहळा संपन्न. महंत मौनी महाराज, श्रीमंत राजे मुधोजी भोसले, आमदार कृष्णा खोपडे यांच्या उपस्थितीत पार पडला.',
+    is_featured: true,
+    order_index: 20,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'tree-1',
+    title: 'वृत्तपत्र वार्ता: पूनापूर पारडी भगवान वाठ सोसायटीत भव्य वृक्षारोपण',
+    category: 'tree-plantation',
+    category_label: 'वृक्षारोपण',
+    year: '२०२४',
+    image_url: '/images/tree_plantation/tree_plantation_newspaper.jpeg',
+    description: 'पर्यावरण संवर्धनाचा संदेश देत श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पूनापूर पारडी भागातील भगवान वाठ सोसायटी येथे वृक्षारोपणाचा उपक्रम राबवून संवर्धनाचा संकल्प करण्यात आला.',
+    is_featured: true,
+    order_index: 21,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'vip-1',
+    title: 'केंद्रीय मंत्री मा. श्री. नितीन गडकरी जी यांचा भव्य मंचावर जाहीर सत्कार',
+    category: 'vip',
+    category_label: 'मान्यवर व सत्कार (VIP)',
+    year: '२०२४',
+    image_url: '/images/vip/vip_nitin_gadkari_felicitation.jpeg',
+    description: 'केंद्रीय रस्ते वाहतूक व महामार्ग मंत्री मा. श्री. नितीन गडकरी जी यांना छत्रपती शिवाजी महाराजांची भव्य प्रतिमा देऊन जाहीर मंचावर सन्मानित करताना अध्यक्ष संजय तुरकर व पदाधिकारी.',
+    is_featured: true,
+    order_index: 22,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'vip-2',
+    title: 'सामूहिक विवाह सोहळा मंचावर ज्येष्ठ मान्यवरांचा विशेष सत्कार',
+    category: 'vip',
+    category_label: 'मान्यवर व सत्कार (VIP)',
+    year: '२०२४',
+    image_url: '/images/vip/vip_dignitary_stage_felicitation.jpeg',
+    description: 'सामूहिक विवाह सोहळ्याच्या मुख्य मंचावर मान्यवरांना छत्रपती शिवाजी महाराजांचे प्रकाशमय छायाचित्र व उपरणे देऊन सन्मान करताना अध्यक्ष व पदाधिकारी.',
+    is_featured: true,
+    order_index: 23,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'vip-3',
+    title: 'केंद्रीय मंत्री मा. श्री. नितीन गडकरी जी यांची युवा ब्रिगेड चमूने घेतलेली सदिच्छा भेट',
+    category: 'vip',
+    category_label: 'मान्यवर व सत्कार (VIP)',
+    year: '२०२४',
+    image_url: '/images/vip/vip_nitin_gadkari_youth_visit.jpeg',
+    description: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेच्या युवा कार्यकर्त्यांनी पिवळ्या अधिकृत संघटनेच्या गणवेशात मा. श्री. नितीन गडकरी जी यांची सदिच्छा भेट घेऊन सन्मानचिन्ह प्रदान केले.',
+    is_featured: true,
+    order_index: 24,
     created_at: new Date().toISOString()
   }
 ];
@@ -699,6 +810,43 @@ export function initializeStorage() {
       ];
       eventsUpdated = true;
     }
+
+    // Ensure Samuhik Sohla event has real stage photos and newspaper
+    const communityEvent = currentEvents.find(e => e.category === 'community');
+    if (communityEvent && (!communityEvent.gallery_images || communityEvent.gallery_images.length < 2 || !communityEvent.image_url.includes('samuhik_sohla'))) {
+      communityEvent.title = 'सामूहिक विवाह सोहळा, विद्यार्थी सत्कार व जनकल्याण';
+      communityEvent.image_url = '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg';
+      communityEvent.gallery_images = [
+        '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg',
+        '/images/samuhik_sohla/samuhik_sohla_newspaper.jpeg',
+        '/images/community_service.jpg'
+      ];
+      communityEvent.short_desc = '१९ फेब्रुवारी शिवजयंती निमित्त १९ जोडप्यांचा भव्य सामूहिक विवाह सोहळा, गुणवंत विद्यार्थी सत्कार व शैक्षणिक साहित्य वाटप.';
+      communityEvent.full_desc = 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटनेतर्फे पारडी येथील वाटिका सेलिब्रेशन लॉन येथे शिवजयंती निमित्त १९ जोडप्यांचा भव्य सामूहिक विवाह सोहळा पार पडला. या सोहळ्याला महंत मौनी महाराज, श्रीमंत राजे मुधोजी भोसले, आमदार कृष्णा खोपडे यांच्यासह अनेक मान्यवरांची उपस्थिती लाभली. याशिवाय दरवर्षी शेकडो गरजू विद्यार्थ्यांना मोफत वह्या-पुस्तके वाटप, शिष्यवृत्ती व ज्येष्ठ समाजसेवकांचा छत्रपती शिवाजी महाराज जीवनगौरव पुरस्काराने सत्कार केला जातो.';
+      communityEvent.location = 'वाटिका सेलिब्रेशन लॉन, पारडी, नागपूर';
+      eventsUpdated = true;
+    }
+
+    // Ensure Tree plantation event has newspaper gallery
+    const treeEvent = currentEvents.find(e => e.category === 'tree-plantation');
+    if (treeEvent && (!treeEvent.gallery_images || treeEvent.gallery_images.length === 0)) {
+      treeEvent.gallery_images = [
+        '/images/tree_plantation/tree_plantation_newspaper.jpeg',
+        '/images/tree_plantation.jpg'
+      ];
+      eventsUpdated = true;
+    }
+
+    // Ensure VIP event exists
+    const hasVipEvent = currentEvents.some(e => e.category === 'vip');
+    if (!hasVipEvent) {
+      const vipEvent = DEFAULT_EVENTS.find(e => e.category === 'vip');
+      if (vipEvent) {
+        currentEvents.push(vipEvent);
+        eventsUpdated = true;
+      }
+    }
+
     if (eventsUpdated) {
       setLocal(STORAGE_KEYS.EVENTS, currentEvents);
     }
@@ -716,6 +864,22 @@ export function initializeStorage() {
       setLocal(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY);
     } else {
       setLocal(STORAGE_KEYS.GALLERY, [...filteredGallery, ...realRaktdan]);
+    }
+  }
+
+  // Ensure Samuhik Sohla, Tree Plantation, and VIP photos exist in gallery
+  const updatedGallery = getLocal<GalleryImage[]>(STORAGE_KEYS.GALLERY, []);
+  const hasSamuhikSohla = updatedGallery.some((g) => g.id === 'ssh-1');
+  const hasTreeNewspaper = updatedGallery.some((g) => g.id === 'tree-1');
+  const hasVipPhotos = updatedGallery.some((g) => g.id === 'vip-1');
+  if (!hasSamuhikSohla || !hasTreeNewspaper || !hasVipPhotos) {
+    const newItems = DEFAULT_GALLERY.filter((g) =>
+      g.id.startsWith('ssh-') || g.id.startsWith('tree-') || g.id.startsWith('vip-')
+    );
+    const existingIds = new Set(updatedGallery.map((g) => g.id));
+    const toAdd = newItems.filter((item) => !existingIds.has(item.id));
+    if (toAdd.length > 0) {
+      setLocal(STORAGE_KEYS.GALLERY, [...updatedGallery, ...toAdd]);
     }
   }
 
@@ -1247,5 +1411,133 @@ export const DataService = {
       }
     }
     return true;
+  },
+
+  // =========================================================================
+  // MULTI-DEVICE CLOUD SYNC & DATA MIGRATION HELPERS
+  // =========================================================================
+
+  getCloudConfig(): { isConfigured: boolean; url: string; anonKey: string } {
+    return getSupabaseConfig();
+  },
+
+  saveCloudConfig(url: string, key: string): { success: boolean; error?: string } {
+    const res = saveSupabaseRuntimeConfig(url, key);
+    if (res.success && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sb_data_updated', { detail: { key: 'cloud_config' } }));
+    }
+    return res;
+  },
+
+  clearCloudConfig(): boolean {
+    const res = clearSupabaseRuntimeConfig();
+    if (res && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sb_data_updated', { detail: { key: 'cloud_config' } }));
+    }
+    return res;
+  },
+
+  async testCloudConnection(): Promise<{ success: boolean; message: string }> {
+    return testSupabaseConnection();
+  },
+
+  // Sync all local browser data to Supabase database so all devices see the changes
+  async syncAllLocalDataToSupabase(): Promise<{ success: boolean; message: string; counts?: Record<string, number> }> {
+    reinitSupabase();
+    const config = getSupabaseConfig();
+    if (!config.isConfigured || !supabase) {
+      return {
+        success: false,
+        message: 'Supabase क्लाउड डेटाबेस जोडलेला नाही! कृपया आधी प्रोजेक्ट URL आणि Anon Key प्रविष्ट करा.',
+      };
+    }
+
+    try {
+      const counts: Record<string, number> = {};
+
+      // 1. Settings
+      const settings = getLocal<WebsiteSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+      const { error: setErr } = await supabase.from('website_settings').upsert(settings);
+      if (setErr) throw new Error(`सेटिंग्ज सिंक करताना त्रुटी: ${setErr.message}`);
+      counts.settings = 1;
+
+      // 2. Events
+      const events = getLocal<EventItem[]>(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS);
+      for (const evt of events) {
+        const { error: evtErr } = await supabase.from('events').upsert(evt, { onConflict: 'slug' });
+        if (evtErr) console.warn('Event sync warning:', evtErr.message);
+      }
+      counts.events = events.length;
+
+      // 3. Gallery
+      const gallery = getLocal<GalleryImage[]>(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY);
+      for (const img of gallery) {
+        const { error: galErr } = await supabase.from('gallery_images').upsert(img);
+        if (galErr) console.warn('Gallery sync warning:', galErr.message);
+      }
+      counts.gallery = gallery.length;
+
+      // 4. Announcements
+      const announcements = getLocal<Announcement[]>(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
+      for (const ann of announcements) {
+        const { error: annErr } = await supabase.from('announcements').upsert(ann);
+        if (annErr) console.warn('Announcement sync warning:', annErr.message);
+      }
+      counts.announcements = announcements.length;
+
+      // 5. Committee
+      const committee = getLocal<CommitteeMember[]>(STORAGE_KEYS.COMMITTEE, DEFAULT_COMMITTEE);
+      for (const mem of committee) {
+        const { error: comErr } = await supabase.from('committee_members').upsert(mem);
+        if (comErr) console.warn('Committee sync warning:', comErr.message);
+      }
+      counts.committee = committee.length;
+
+      return {
+        success: true,
+        message: 'अभिनंदन! स्थानिक मोबाईलचा सर्व डेटा थेट Supabase वर यशस्वीरीत्या सिंक झाला आहे. आता हा डेटा सर्व उपकरणांवर लाईव्ह दिसेल.',
+        counts,
+      };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'डेटा सिंक करताना त्रुटी आली.',
+      };
+    }
+  },
+
+  exportAllDataAsJson(): string {
+    const backup = {
+      version: '1.0',
+      exported_at: new Date().toISOString(),
+      organization: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर',
+      settings: getLocal(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS),
+      events: getLocal(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS),
+      gallery: getLocal(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY),
+      announcements: getLocal(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS),
+      committee: getLocal(STORAGE_KEYS.COMMITTEE, DEFAULT_COMMITTEE),
+    };
+    return JSON.stringify(backup, null, 2);
+  },
+
+  importAllDataFromJson(jsonStr: string): { success: boolean; message: string } {
+    try {
+      const data = JSON.parse(jsonStr);
+      if (!data || (!data.settings && !data.events && !data.gallery)) {
+        return { success: false, message: 'अवैध बॅकअप फाईल स्वरूप.' };
+      }
+      if (data.settings) setLocal(STORAGE_KEYS.SETTINGS, data.settings);
+      if (data.events && Array.isArray(data.events)) setLocal(STORAGE_KEYS.EVENTS, data.events);
+      if (data.gallery && Array.isArray(data.gallery)) setLocal(STORAGE_KEYS.GALLERY, data.gallery);
+      if (data.announcements && Array.isArray(data.announcements)) setLocal(STORAGE_KEYS.ANNOUNCEMENTS, data.announcements);
+      if (data.committee && Array.isArray(data.committee)) setLocal(STORAGE_KEYS.COMMITTEE, data.committee);
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sb_data_updated', { detail: { key: 'all' } }));
+      }
+      return { success: true, message: 'सर्व डेटा यशस्वीरित्या इम्पोर्ट करण्यात आला!' };
+    } catch (err: unknown) {
+      return { success: false, message: err instanceof Error ? err.message : 'इम्पोर्ट अयशस्वी.' };
+    }
   }
 };

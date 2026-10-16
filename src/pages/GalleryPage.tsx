@@ -24,6 +24,7 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({
     { id: 'blood-donation', label: 'रक्तदान शिबिर' },
     { id: 'tree-plantation', label: 'वृक्षारोपण' },
     { id: 'community', label: 'सामूहिक सोहळे' },
+    { id: 'vip', label: 'मान्यवर व सत्कार (VIP)' },
     { id: 'other', label: 'इतर उपक्रम' },
   ];
 
