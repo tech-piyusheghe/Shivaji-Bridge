@@ -34,10 +34,23 @@ AS $$
 $$;
 
 -- RLS for admin_users
-CREATE POLICY "Admins can view admin_users list"
+DROP POLICY IF EXISTS "Admins can view admin_users list" ON public.admin_users;
+DROP POLICY IF EXISTS "Users can view their own admin status" ON public.admin_users;
+CREATE POLICY "Users can view their own admin status"
   ON public.admin_users FOR SELECT
   TO authenticated
-  USING (public.is_admin());
+  USING (auth.uid() = id OR public.is_admin());
+
+DROP POLICY IF EXISTS "Users can insert themselves if first admin" ON public.admin_users;
+CREATE POLICY "Users can insert themselves if first admin"
+  ON public.admin_users FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    auth.uid() = id AND (
+      NOT EXISTS (SELECT 1 FROM public.admin_users) OR
+      email = 'admin@shivajibrigade.org'
+    )
+  );
 
 -- Automatic trigger to grant super_admin to official organization admin on signup
 CREATE OR REPLACE FUNCTION public.handle_new_admin_user()

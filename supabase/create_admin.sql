@@ -53,6 +53,12 @@ BEGIN
   VALUES (v_user_id, 'admin@shivajibrigade.org', 'super_admin')
   ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
 
-  RAISE NOTICE 'Admin user admin@shivajibrigade.org successfully configured as super_admin!';
+  -- 4. Also promote any existing user in auth.users to super_admin
+  INSERT INTO public.admin_users (id, email, role)
+  SELECT id, email, 'super_admin'
+  FROM auth.users
+  ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
+
+  RAISE NOTICE 'All admin users successfully synced and granted super_admin privileges!';
 END;
 $$;

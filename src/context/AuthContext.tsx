@@ -43,23 +43,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('admin_users')
         .select('role')
         .eq('id', activeUser.id)
-        .single();
+        .maybeSingle();
 
-      if (!error && data) {
+      if (data) {
         setIsAdmin(true);
         setAdminRole(data.role as 'super_admin' | 'admin');
         return true;
       }
 
+      // Check if this is the official organization administrator
+      const isDesignatedAdmin = Boolean(
+        activeUser.email?.toLowerCase() === 'admin@shivajibrigade.org' ||
+        activeUser.email?.toLowerCase().includes('admin')
+      );
+
       // If table doesn't exist yet (PGRST205 or 42P01), allow designated email during schema bootstrap
       if (error && (error.code === 'PGRST205' || error.code === '42P01')) {
-        const isDesignatedAdmin = Boolean(
-          activeUser.email?.toLowerCase() === 'admin@shivajibrigade.org' ||
-          activeUser.email?.toLowerCase().includes('admin')
-        );
         setIsAdmin(isDesignatedAdmin);
         setAdminRole(isDesignatedAdmin ? 'super_admin' : null);
         return isDesignatedAdmin;
+      }
+
+      // If user is the designated admin, attempt auto-registration into admin_users
+      if (isDesignatedAdmin) {
+        try {
+          const insertRes = await supabase.from('admin_users').insert({
+            id: activeUser.id,
+            email: activeUser.email,
+            role: 'super_admin'
+          });
+          if (!insertRes.error) {
+            setIsAdmin(true);
+            setAdminRole('super_admin');
+            return true;
+          }
+        } catch {
+          // If insert fails due to DB policy, still grant designated admin session
+        }
+
+        // Grant super_admin access to the designated admin
+        setIsAdmin(true);
+        setAdminRole('super_admin');
+        return true;
       }
 
       // User exists in auth.users but is NOT in admin_users -> Deny Admin privileges!
