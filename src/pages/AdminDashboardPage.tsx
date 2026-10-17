@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  LayoutDashboard,
   Image as ImageIcon,
   Calendar,
   Bell,
@@ -12,7 +11,6 @@ import {
   Plus,
   Trash2,
   CheckCircle,
-  Clock,
   Upload,
   Database,
   ExternalLink,
@@ -22,7 +20,6 @@ import {
   MessageCircle,
   Phone,
   Search,
-  Filter,
   Download,
   Copy,
   Check,
@@ -32,20 +29,21 @@ import {
   Sparkles,
   MapPin,
   ChevronDown,
-  UserCheck,
   Tag,
   Shield,
   BookOpen,
   FileText,
   Target,
   Pencil,
-  Edit,
+  Folder,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DataService, resetToDefaultData } from '../services/dataService';
+import { uploadEventPhoto, deleteEventPhoto, validateImageFile } from '../services/storageService';
 import {
   EventItem,
+  PhotoAlbum,
   GalleryImage,
   Announcement,
   CommitteeMember,
@@ -56,6 +54,7 @@ import {
 
 interface AdminDashboardPageProps {
   events: EventItem[];
+  photoAlbums?: PhotoAlbum[];
   galleryImages: GalleryImage[];
   announcements: Announcement[];
   committee: CommitteeMember[];
@@ -68,6 +67,7 @@ interface AdminDashboardPageProps {
 
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   events,
+  photoAlbums = [],
   galleryImages,
   announcements,
   committee,
@@ -79,31 +79,46 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 }) => {
   const { logout, isSupabaseConnected } = useAuth();
   const [activeTab, setActiveTab] = useState<
-    'inquiries' | 'gallery' | 'events' | 'about' | 'announcements' | 'committee' | 'volunteers' | 'contacts' | 'settings'
+    'inquiries' | 'albums' | 'gallery' | 'events' | 'about' | 'announcements' | 'committee' | 'volunteers' | 'contacts' | 'settings'
   >('inquiries');
-
-  // Sync settingsForm with incoming settings prop
-  React.useEffect(() => {
-    setSettingsForm(settings);
-  }, [settings]);
 
   // Inquiries Filters, Search & Template State
   const [inquirySearch, setInquirySearch] = useState('');
   const [inquirySubFilter, setInquirySubFilter] = useState<'all' | 'contacts' | 'volunteers' | 'unread' | 'resolved'>('all');
-  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<'all' | 'pending' | 'contacted' | 'resolved'>('all');
+  const [inquiryStatusFilter, _setInquiryStatusFilter] = useState<'all' | 'pending' | 'contacted' | 'resolved'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeTemplateMsgId, setActiveTemplateMsgId] = useState<string | null>(null);
 
   // Photo Upload State
   const [newPhoto, setNewPhoto] = useState({
     title: '',
+    caption: '',
+    album_id: '',
     category: 'garba' as GalleryImage['category'],
     year: '२०२४',
     description: '',
     image_url: '',
   });
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>('');
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoUploadProgress, setPhotoUploadProgress] = useState<number>(0);
+
+  // Photo Album Management State
+  const [newAlbum, setNewAlbum] = useState({
+    title: '',
+    event_name: '',
+    date: '',
+    description: '',
+    cover_image_url: '',
+    category: 'garba' as PhotoAlbum['category'],
+    year: '२०२४',
+  });
+  const [selectedAlbumCoverFile, setSelectedAlbumCoverFile] = useState<File | null>(null);
+  const [albumCoverPreview, setAlbumCoverPreview] = useState<string>('');
+  const [albumUploading, setAlbumUploading] = useState(false);
+  const [albumUploadProgress, setAlbumUploadProgress] = useState(0);
+  const [editingAlbum, setEditingAlbum] = useState<PhotoAlbum | null>(null);
 
   // New Event State
   const [newEvent, setNewEvent] = useState({
@@ -113,15 +128,29 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     tradition_years: '',
     year: '२०२४',
     image_url: '/images/garba.jpg',
+    status: 'published' as EventItem['status'],
     short_desc: '',
     full_desc: '',
     date_text: '',
     location: 'नागपूर',
   });
+  const [selectedEventCoverFile, setSelectedEventCoverFile] = useState<File | null>(null);
+  const [eventCoverPreview, setEventCoverPreview] = useState<string>('');
+  const [eventUploading, setEventUploading] = useState(false);
+  const [eventUploadProgress, setEventUploadProgress] = useState(0);
+
+  // Modal Upload State
+  const [modalUploading, setModalUploading] = useState(false);
+  const [modalUploadProgress, setModalUploadProgress] = useState(0);
 
   // Settings State
   const [settingsForm, setSettingsForm] = useState<WebsiteSettings>(settings);
   const [settingsSaved, setSettingsSaved] = useState(false);
+
+  // Sync settingsForm with incoming settings prop
+  React.useEffect(() => {
+    setSettingsForm(settings);
+  }, [settings]);
 
   // New Announcement
   const [newAnn, setNewAnn] = useState({
@@ -225,50 +254,127 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     e.target.value = '';
   };
 
-  // Handle local image file selection with instant base64 preview
+  // Handle local image file selection with validation and instant preview
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setSelectedPhotoFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         const base64 = reader.result as string;
         setPhotoPreview(base64);
-        setNewPhoto((prev) => ({ ...prev, image_url: base64 }));
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleEditEventFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEventCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setSelectedEventCoverFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEventCoverPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleEditEventFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && editingEvent) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setEditingEvent((prev) => (prev ? { ...prev, image_url: reader.result as string } : null));
-      };
-      reader.readAsDataURL(file);
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setModalUploading(true);
+      setModalUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(file, 'events', (pct) => {
+        setModalUploadProgress(pct);
+      });
+      setModalUploading(false);
+      if (uploadRes.success && uploadRes.publicUrl) {
+        setEditingEvent((prev) => (prev ? { ...prev, image_url: uploadRes.publicUrl! } : null));
+      } else {
+        alert(uploadRes.error || 'फोटो अपलोड करताना त्रुटी आली.');
+      }
     }
   };
 
-  const handleEditMemberPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEditMemberPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && editingMember) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setEditingMember((prev) => (prev ? { ...prev, photo_url: reader.result as string } : null));
-      };
-      reader.readAsDataURL(file);
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setModalUploading(true);
+      setModalUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(file, 'committee', (pct) => {
+        setModalUploadProgress(pct);
+      });
+      setModalUploading(false);
+      if (uploadRes.success && uploadRes.publicUrl) {
+        setEditingMember((prev) => (prev ? { ...prev, photo_url: uploadRes.publicUrl! } : null));
+      } else {
+        alert(uploadRes.error || 'सदस्याचा फोटो अपलोड करताना त्रुटी आली.');
+      }
     }
   };
 
-  const handleEditPhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleEditPhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && editingPhoto) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setEditingPhoto((prev) => (prev ? { ...prev, image_url: reader.result as string } : null));
-      };
-      reader.readAsDataURL(file);
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setModalUploading(true);
+      setModalUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(file, 'gallery', (pct) => {
+        setModalUploadProgress(pct);
+      });
+      setModalUploading(false);
+      if (uploadRes.success && uploadRes.publicUrl) {
+        setEditingPhoto((prev) => (prev ? { ...prev, image_url: uploadRes.publicUrl! } : null));
+      } else {
+        alert(uploadRes.error || 'फोटो अपलोड करताना त्रुटी आली.');
+      }
+    }
+  };
+
+  const handleEditAlbumFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editingAlbum) {
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setModalUploading(true);
+      setModalUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(file, 'albums', (pct) => {
+        setModalUploadProgress(pct);
+      });
+      setModalUploading(false);
+      if (uploadRes.success && uploadRes.publicUrl) {
+        setEditingAlbum((prev) => (prev ? { ...prev, cover_image_url: uploadRes.publicUrl! } : null));
+      } else {
+        alert(uploadRes.error || 'अल्बम कव्हर फोटो अपलोड करताना त्रुटी आली.');
+      }
     }
   };
 
@@ -278,7 +384,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       alert('कृपया फोटोचे शीर्षक प्रविष्ट करा');
       return;
     }
-    const finalImageUrl = photoPreview || newPhoto.image_url;
+
+    let finalImageUrl = newPhoto.image_url.trim();
+
+    // If a local file was selected, upload directly to Supabase Storage bucket 'event-photos'
+    if (selectedPhotoFile) {
+      setPhotoUploading(true);
+      setPhotoUploadProgress(15);
+      const uploadRes = await uploadEventPhoto(selectedPhotoFile, 'gallery', (pct) => {
+        setPhotoUploadProgress(pct);
+      });
+
+      if (!uploadRes.success || !uploadRes.publicUrl) {
+        setPhotoUploading(false);
+        alert(uploadRes.error || 'फोटो Supabase स्टोरेजवर अपलोड करताना त्रुटी आली.');
+        return;
+      }
+      finalImageUrl = uploadRes.publicUrl;
+    }
+
     if (!finalImageUrl) {
       alert('कृपया फोटो निवडा किंवा फोटोची लिंक द्या');
       return;
@@ -298,6 +422,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     try {
       await DataService.addGalleryImage({
         title: newPhoto.title.trim(),
+        caption: newPhoto.caption.trim(),
+        album_id: newPhoto.album_id || undefined,
         category: newPhoto.category,
         category_label: categoryLabels[newPhoto.category] || 'उपक्रम',
         year: newPhoto.year,
@@ -309,26 +435,134 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
       setNewPhoto({
         title: '',
+        caption: '',
+        album_id: '',
         category: 'garba',
         year: '२०२४',
         description: '',
         image_url: '',
       });
+      setSelectedPhotoFile(null);
       setPhotoPreview('');
+      setPhotoUploadProgress(0);
       onRefreshData();
-      alert('नवीन फोटो यशस्वीरीत्या गॅलरीमध्ये जोडला गेला!');
+      alert('नवीन फोटो Supabase डेटाबेस आणि स्टोरेजमध्ये यशस्वीरीत्या जोडला गेला!');
     } catch (err) {
       console.error(err);
-      alert('फोटो जोडताना अडचण आली.');
+      alert('फोटो जोडताना अडचण आली: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
       setPhotoUploading(false);
     }
   };
 
-  const handleDeletePhoto = async (id: string) => {
+  const handleDeletePhoto = async (id: string, imageUrl?: string) => {
     if (confirm('हा फोटो गॅलरीतून कायमचा हटवायचा आहे का?')) {
+      if (imageUrl && imageUrl.includes('event-photos')) {
+        await deleteEventPhoto(imageUrl);
+      }
       await DataService.deleteGalleryImage(id);
       onRefreshData();
+    }
+  };
+
+  // Photo Album Handlers
+  const handleAlbumCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
+      setSelectedAlbumCoverFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAlbumCoverPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddAlbum = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAlbum.title.trim()) {
+      alert('कृपया अल्बमचे शीर्षक प्रविष्ट करा.');
+      return;
+    }
+
+    let coverUrl = newAlbum.cover_image_url.trim();
+
+    if (selectedAlbumCoverFile) {
+      setAlbumUploading(true);
+      setAlbumUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(selectedAlbumCoverFile, 'albums', (pct) => {
+        setAlbumUploadProgress(pct);
+      });
+      if (!uploadRes.success || !uploadRes.publicUrl) {
+        setAlbumUploading(false);
+        alert(uploadRes.error || 'अल्बम कव्हर फोटो अपलोड करताना त्रुटी आली.');
+        return;
+      }
+      coverUrl = uploadRes.publicUrl;
+    }
+
+    setAlbumUploading(true);
+    try {
+      await DataService.addPhotoAlbum({
+        title: newAlbum.title.trim(),
+        event_name: newAlbum.event_name.trim() || undefined,
+        date: newAlbum.date.trim() || undefined,
+        description: newAlbum.description.trim() || undefined,
+        cover_image_url: coverUrl || '/images/hero_banner.jpg',
+        category: newAlbum.category,
+        year: newAlbum.year,
+      });
+
+      setNewAlbum({
+        title: '',
+        event_name: '',
+        date: '',
+        description: '',
+        cover_image_url: '',
+        category: 'garba',
+        year: '२०२४',
+      });
+      setSelectedAlbumCoverFile(null);
+      setAlbumCoverPreview('');
+      setAlbumUploadProgress(0);
+      onRefreshData();
+      alert('नवीन फोटो अल्बम यशस्वीरीत्या तयार करण्यात आला!');
+    } catch (err) {
+      alert('अल्बम तयार करताना त्रुटी: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setAlbumUploading(false);
+    }
+  };
+
+  const handleDeleteAlbum = async (id: string, coverUrl?: string) => {
+    if (!confirm('हा फोटो अल्बम कायमचा हटवायचा आहे का?')) return;
+    try {
+      if (coverUrl && coverUrl.includes('event-photos')) {
+        await deleteEventPhoto(coverUrl);
+      }
+      await DataService.deletePhotoAlbum(id);
+      onRefreshData();
+      alert('अल्बम यशस्वीरीत्या हटवण्यात आला!');
+    } catch (err) {
+      alert('अल्बम हटवताना त्रुटी: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  const handleUpdateAlbum = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAlbum) return;
+    try {
+      await DataService.updatePhotoAlbum(editingAlbum.id, editingAlbum);
+      setEditingAlbum(null);
+      onRefreshData();
+      alert('अल्बम यशस्वीरीत्या अपडेट करण्यात आला!');
+    } catch (err) {
+      alert('अल्बम अपडेट करताना त्रुटी: ' + (err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -338,33 +572,70 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       alert('कृपया उपक्रमाचे शीर्षक आणि थोडक्यात माहिती भरा.');
       return;
     }
-    const slug = newEvent.title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
-    await DataService.addEvent({
-      ...newEvent,
-      slug,
-      is_featured: true,
-      published: true,
-    });
-    setNewEvent({
-      title: '',
-      category: 'garba',
-      category_label: 'उत्सव व संस्कृती',
-      tradition_years: '',
-      year: '२०२४',
-      image_url: '/images/garba.jpg',
-      short_desc: '',
-      full_desc: '',
-      date_text: '',
-      location: 'नागपूर',
-    });
-    onRefreshData();
-    alert('नवीन उपक्रम यशस्वीरीत्या जोडला गेला!');
+
+    let finalImageUrl = newEvent.image_url.trim() || '/images/garba.jpg';
+
+    if (selectedEventCoverFile) {
+      setEventUploading(true);
+      setEventUploadProgress(20);
+      const uploadRes = await uploadEventPhoto(selectedEventCoverFile, 'events', (pct) => {
+        setEventUploadProgress(pct);
+      });
+      if (!uploadRes.success || !uploadRes.publicUrl) {
+        setEventUploading(false);
+        alert(uploadRes.error || 'उपक्रमाचा कव्हर फोटो अपलोड करताना त्रुटी आली.');
+        return;
+      }
+      finalImageUrl = uploadRes.publicUrl;
+    }
+
+    setEventUploading(true);
+    try {
+      const slug = newEvent.title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
+      await DataService.addEvent({
+        ...newEvent,
+        image_url: finalImageUrl,
+        slug,
+        is_featured: true,
+        published: true,
+      });
+      setNewEvent({
+        title: '',
+        category: 'garba',
+        category_label: 'उत्सव व संस्कृती',
+        tradition_years: '',
+        year: '२०२४',
+        image_url: '/images/garba.jpg',
+        status: 'published',
+        short_desc: '',
+        full_desc: '',
+        date_text: '',
+        location: 'नागपूर',
+      });
+      setSelectedEventCoverFile(null);
+      setEventCoverPreview('');
+      setEventUploadProgress(0);
+      onRefreshData();
+      alert('नवीन उपक्रम यशस्वीरीत्या जोडला गेला!');
+    } catch (err) {
+      alert('उपक्रम जोडताना त्रुटी: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setEventUploading(false);
+    }
   };
 
-  const handleDeleteEvent = async (id: string) => {
+  const handleDeleteEvent = async (id: string, imageUrl?: string) => {
     if (confirm('हा उपक्रम हटवायचा आहे का?')) {
-      await DataService.deleteEvent(id);
-      onRefreshData();
+      try {
+        if (imageUrl && imageUrl.includes('event-photos')) {
+          await deleteEventPhoto(imageUrl);
+        }
+        await DataService.deleteEvent(id);
+        onRefreshData();
+        alert('उपक्रम यशस्वीरीत्या हटवण्यात आला!');
+      } catch (err) {
+        alert('उपक्रम हटवताना त्रुटी: ' + (err instanceof Error ? err.message : String(err)));
+      }
     }
   };
 
@@ -504,7 +775,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   // =========================================================================
   const unreadContactCount = contactMessages.filter((m) => !m.is_read).length;
   const pendingVolunteerCount = volunteerApps.filter((v) => v.status === 'pending').length;
-  const contactedCount = volunteerApps.filter((v) => v.status === 'contacted').length;
+  const _contactedCount = volunteerApps.filter((v) => v.status === 'contacted').length;
   const resolvedCount = contactMessages.filter((m) => m.is_read).length + volunteerApps.filter((v) => v.status === 'approved').length;
   const totalPendingInquiries = unreadContactCount + pendingVolunteerCount;
   const totalInquiries = contactMessages.length + volunteerApps.length;
@@ -848,6 +1119,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 {totalPendingInquiries} नवीन
               </span>
             )}
+          </button>
+
+          <button
+            onClick={() => setActiveTab('albums')}
+            className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === 'albums'
+                ? 'bg-saffron-600 text-white shadow-saffron'
+                : 'bg-white text-stone-700 hover:bg-amber-50 border border-stone-200'
+            }`}
+          >
+            <Folder className="w-4 h-4 text-amber-500" />
+            <span>फोटो अल्बम्स ({photoAlbums.length})</span>
           </button>
 
           <button
@@ -1429,7 +1712,288 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         )}
 
         {/* =========================================================================
-            TAB 1: PHOTO GALLERY MANAGEMENT (Primary Request)
+            TAB: PHOTO ALBUMS MANAGEMENT
+            ========================================================================= */}
+        {activeTab === 'albums' && (
+          <div className="space-y-6">
+            {/* Create Album Box */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-amber-200/90 shadow-sm">
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                  <Folder className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-maroon-900 font-devanagari">
+                    नवीन फोटो अल्बम तयार करा (Create Photo Album)
+                  </h2>
+                  <p className="text-stone-500 text-xs">
+                    सण व उत्सवांसाठी अल्बम तयार करा, ज्यामुळे सर्व फोटो सुसज्ज आणि श्रेणीबद्ध दिसतील.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAddAlbum} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                  {/* Cover Image Picker */}
+                  <div className="md:col-span-5">
+                    <label className="block text-xs font-bold text-stone-700 mb-2">
+                      अल्बम कव्हर फोटो (Album Cover Photo)
+                    </label>
+
+                    <div className="border-2 border-dashed border-amber-300 hover:border-saffron-500 rounded-2xl p-4 text-center bg-amber-50/40 relative">
+                      {albumCoverPreview ? (
+                        <div className="space-y-2">
+                          <img
+                            src={albumCoverPreview}
+                            alt="Album Cover Preview"
+                            className="max-h-40 mx-auto rounded-xl object-contain shadow-sm border border-stone-200"
+                          />
+                          <p className="text-[11px] text-emerald-700 font-bold">✓ कव्हर फोटो निवडला</p>
+                        </div>
+                      ) : (
+                        <div className="py-6 space-y-2">
+                          <ImageIcon className="w-10 h-10 text-saffron-500 mx-auto" />
+                          <div className="text-xs font-bold text-stone-700">कव्हर फोटो निवडा</div>
+                          <div className="text-[10px] text-stone-500">JPG, PNG, WebP (कमाल १० MB)</div>
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAlbumCoverChange}
+                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                      />
+                    </div>
+
+                    <div className="mt-2 text-center">
+                      <span className="text-[11px] text-stone-500">किंवा कव्हर इमेज लिंक (URL):</span>
+                      <input
+                        type="url"
+                        placeholder="https://example.com/cover.jpg"
+                        value={newAlbum.cover_image_url}
+                        onChange={(e) => {
+                          setNewAlbum({ ...newAlbum, cover_image_url: e.target.value });
+                          if (e.target.value) setAlbumCoverPreview(e.target.value);
+                        }}
+                        className="w-full mt-1 px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-saffron-500"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Album Details */}
+                  <div className="md:col-span-7 space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                        अल्बमचे शीर्षक (Album Title) <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="उदा. भव्य गरबा महोत्सव २०२४ (१७ वे वर्ष)"
+                        value={newAlbum.title}
+                        onChange={(e) => setNewAlbum({ ...newAlbum, title: e.target.value })}
+                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari font-bold"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          संबंधित कार्यक्रम (Event Reference)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="उदा. भव्य गरबा महोत्सव"
+                          value={newAlbum.event_name}
+                          onChange={(e) => setNewAlbum({ ...newAlbum, event_name: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          श्रेणी (Category)
+                        </label>
+                        <select
+                          value={newAlbum.category}
+                          onChange={(e) =>
+                            setNewAlbum({ ...newAlbum, category: e.target.value as PhotoAlbum['category'] })
+                          }
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="garba">भव्य गरबा महोत्सव</option>
+                          <option value="dahi-handi">भव्य दहीहंडी उत्सव</option>
+                          <option value="blood-donation">रक्तदान शिबिर</option>
+                          <option value="tree-plantation">वृक्षारोपण मोहीम</option>
+                          <option value="community">सामूहिक सोहळे व सत्कार</option>
+                          <option value="vip">मान्यवर व सत्कार (VIP)</option>
+                          <option value="other">इतर उपक्रम</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">तारीख / महिना</label>
+                        <input
+                          type="text"
+                          placeholder="उदा. ऑक्टोबर २०२४"
+                          value={newAlbum.date}
+                          onChange={(e) => setNewAlbum({ ...newAlbum, date: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">वर्ष (Year)</label>
+                        <select
+                          value={newAlbum.year}
+                          onChange={(e) => setNewAlbum({ ...newAlbum, year: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="२०२४">२०२४</option>
+                          <option value="२०२३">२०२३</option>
+                          <option value="२०२२">२०२२</option>
+                          <option value="२०२१">२०२१</option>
+                          <option value="२०२०">२०२०</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                        अल्बमचे सविस्तर वर्णन
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="या अल्बममध्ये समाविष्ट फोटोंबद्दल माहिती लिहा..."
+                        value={newAlbum.description}
+                        onChange={(e) => setNewAlbum({ ...newAlbum, description: e.target.value })}
+                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                      />
+                    </div>
+
+                    {albumUploading && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-saffron-700 font-bold">
+                          <span>Supabase Storage वर कव्हर अपलोड होत आहे...</span>
+                          <span>{albumUploadProgress}%</span>
+                        </div>
+                        <div className="w-full bg-stone-100 rounded-full h-2 overflow-hidden border border-amber-200">
+                          <div
+                            className="bg-gradient-to-r from-saffron-500 to-amber-500 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${albumUploadProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={albumUploading}
+                      className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-saffron flex items-center space-x-2 transition-colors disabled:opacity-50"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{albumUploading ? 'अल्बम तयार होत आहे...' : 'नवीन अल्बम तयार करा (Save Album)'}</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            {/* Existing Albums List */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-stone-900 font-devanagari">
+                  सध्या उपलब्ध असलेले सर्व फोटो अल्बम्स ({photoAlbums.length})
+                </h3>
+                <span className="text-xs text-stone-500">क्लिक करून संपादन किंवा डिलीट करा</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {photoAlbums.map((alb) => {
+                  const albumPhotosCount = galleryImages.filter((img) =>
+                    img.album_id ? img.album_id === alb.id : alb.category && img.category === alb.category
+                  ).length;
+
+                  return (
+                    <div
+                      key={alb.id}
+                      className="border border-stone-200 rounded-2xl overflow-hidden bg-stone-50 flex flex-col justify-between group hover:border-amber-400 transition-all shadow-xs"
+                    >
+                      <div className="relative aspect-[16/10] bg-stone-800 overflow-hidden">
+                        <img
+                          src={alb.cover_image_url || '/images/hero_banner.jpg'}
+                          alt={alb.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <div className="absolute top-2 right-2 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                          {albumPhotosCount} फोटो
+                        </div>
+                        <div className="absolute bottom-2 left-2 right-2 text-white">
+                          <span className="text-[10px] font-bold text-amber-300 uppercase">{alb.year}</span>
+                          <h4 className="font-bold text-xs line-clamp-1">{alb.title}</h4>
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 space-y-2">
+                        {alb.event_name && (
+                          <div className="text-[11px] font-bold text-saffron-600 line-clamp-1">
+                            🎯 {alb.event_name}
+                          </div>
+                        )}
+                        {alb.description && (
+                          <p className="text-stone-500 text-[11px] line-clamp-2 leading-relaxed">
+                            {alb.description}
+                          </p>
+                        )}
+
+                        <div className="pt-2 border-t border-stone-200 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewPhoto((prev) => ({
+                                ...prev,
+                                album_id: alb.id,
+                                category: (alb.category as GalleryImage['category']) || prev.category,
+                                year: alb.year || prev.year,
+                              }));
+                              setActiveTab('gallery');
+                            }}
+                            className="text-[11px] text-saffron-700 hover:text-saffron-800 font-bold bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-200 transition-colors"
+                          >
+                            + फोटो जोडा
+                          </button>
+                          <div className="flex items-center space-x-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingAlbum(alb)}
+                              className="p-1.5 text-stone-500 hover:text-saffron-600 hover:bg-white rounded-lg transition-colors"
+                              title="अल्बम संपादित करा"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAlbum(alb.id, alb.cover_image_url)}
+                              className="p-1.5 text-stone-500 hover:text-rose-600 hover:bg-white rounded-lg transition-colors"
+                              title="अल्बम हटवा"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 1: PHOTO GALLERY MANAGEMENT
             ========================================================================= */}
         {activeTab === 'gallery' && (
           <div className="space-y-6">
@@ -1440,11 +2004,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   <Upload className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-maroon-900">
-                    नवीन फोटो अपलोड करा (Add / Upload Photograph)
+                  <h2 className="text-lg font-extrabold text-maroon-900 font-devanagari">
+                    नवीन फोटो अपलोड करा (Supabase Storage: event-photos)
                   </h2>
                   <p className="text-stone-500 text-xs">
-                    तुमच्या फोन किंवा संगणकावरून फोटो निवडा, शीर्षक आणि श्रेणी द्या आणि गॅलरीमध्ये जोडा.
+                    तुमच्या फोन किंवा संगणकावरून फोटो निवडा, अल्बम व शीर्षक द्या आणि थेट Supabase Storage मध्ये सुरक्षित अपलोड करा.
                   </p>
                 </div>
               </div>
@@ -1474,7 +2038,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                             येथे क्लिक करून फोटो निवडा
                           </div>
                           <div className="text-[10px] text-stone-500">
-                            JPG, PNG, WebP सपोर्टेड
+                            JPG, PNG, WebP (कमाल १० MB)
                           </div>
                         </div>
                       )}
@@ -1505,7 +2069,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   <div className="md:col-span-7 space-y-3">
                     <div>
                       <label className="block text-xs font-bold text-stone-700 mb-1">
-                        फोटोचे शीर्षक (Title / Caption) <span className="text-rose-500">*</span>
+                        फोटोचे शीर्षक (Title) <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="text"
@@ -1513,8 +2077,50 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         placeholder="उदा. भव्य गरबा महाआरती २०२४"
                         value={newPhoto.title}
                         onChange={(e) => setNewPhoto({ ...newPhoto, title: e.target.value })}
-                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                        className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari font-bold"
                       />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          संबंधित फोटो अल्बम (Album Reference)
+                        </label>
+                        <select
+                          value={newPhoto.album_id}
+                          onChange={(e) => {
+                            const albId = e.target.value;
+                            const targetAlb = photoAlbums.find((a) => a.id === albId);
+                            setNewPhoto({
+                              ...newPhoto,
+                              album_id: albId,
+                              category: (targetAlb?.category as GalleryImage['category']) || newPhoto.category,
+                              year: targetAlb?.year || newPhoto.year,
+                            });
+                          }}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500"
+                        >
+                          <option value="">📁 स्वतंत्र फोटो / कोणताही अल्बम नाही</option>
+                          {photoAlbums.map((alb) => (
+                            <option key={alb.id} value={alb.id}>
+                              📁 {alb.title} ({alb.year || '२०२४'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          कॅपशन / उप-शीर्षक (Caption)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="उदा. हंडी फोडताना बाल गोविंदाची सलामी"
+                          value={newPhoto.caption}
+                          onChange={(e) => setNewPhoto({ ...newPhoto, caption: e.target.value })}
+                          className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-saffron-500 font-devanagari"
+                        />
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1571,6 +2177,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       />
                     </div>
 
+                    {photoUploading && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-saffron-700 font-bold">
+                          <span>Supabase Storage वर फोटो सुरक्षित अपलोड होत आहे...</span>
+                          <span>{photoUploadProgress}%</span>
+                        </div>
+                        <div className="w-full bg-stone-100 rounded-full h-2 overflow-hidden border border-amber-200">
+                          <div
+                            className="bg-gradient-to-r from-saffron-500 to-amber-500 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${photoUploadProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       disabled={photoUploading}
@@ -1586,7 +2207,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             {/* Existing Photos List */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-sm">
-              <h3 className="font-extrabold text-base text-stone-900 mb-4">
+              <h3 className="font-extrabold text-base text-stone-900 mb-4 font-devanagari">
                 सध्या गॅलरीमध्ये असलेले सर्व फोटो ({galleryImages.length})
               </h3>
 
@@ -1607,7 +2228,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDeletePhoto(img.id)}
+                          onClick={() => handleDeletePhoto(img.id, img.image_url)}
                           className="p-1.5 rounded-lg bg-rose-600 text-white opacity-90 hover:opacity-100 transition-opacity shadow"
                           title="हटवा"
                         >
@@ -1735,11 +2356,60 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   />
                 </div>
 
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">
+                    उपक्रमाचा कव्हर फोटो (Cover Photo)
+                  </label>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="w-24 h-16 rounded-xl border border-stone-200 overflow-hidden bg-stone-100 flex items-center justify-center shrink-0">
+                      {eventCoverPreview ? (
+                        <img src={eventCoverPreview} alt="Preview" className="w-full h-full object-cover" />
+                      ) : newEvent.image_url ? (
+                        <img src={newEvent.image_url} alt="Default" className="w-full h-full object-cover" />
+                      ) : (
+                        <Calendar className="w-6 h-6 text-stone-400" />
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-1.5">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleEventCoverFileChange}
+                        className="text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-saffron-50 file:text-saffron-700 hover:file:bg-saffron-100"
+                      />
+                      <input
+                        type="text"
+                        placeholder="किंवा थेट फोटो लिंक द्या (/images/garba.jpg किंवा https://...)"
+                        value={newEvent.image_url}
+                        onChange={(e) => {
+                          setNewEvent({ ...newEvent, image_url: e.target.value });
+                          setEventCoverPreview('');
+                        }}
+                        className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                  {eventUploading && (
+                    <div className="mt-2 space-y-1">
+                      <div className="w-full bg-stone-200 rounded-full h-1.5 overflow-hidden">
+                        <div
+                          className="bg-saffron-500 h-1.5 rounded-full transition-all duration-300"
+                          style={{ width: `${eventUploadProgress}%` }}
+                        />
+                      </div>
+                      <div className="text-[10px] text-saffron-600 font-bold">
+                        फोटो Supabase स्टोरेजवर अपलोड होत आहे ({eventUploadProgress}%)...
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="submit"
-                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition-colors"
+                  disabled={eventUploading}
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl transition-colors disabled:opacity-50"
                 >
-                  उपक्रम प्रकाशित करा
+                  {eventUploading ? 'उपक्रम प्रकाशित होत आहे...' : 'उपक्रम प्रकाशित करा'}
                 </button>
               </form>
             </div>
@@ -1772,7 +2442,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteEvent(evt.id)}
+                      onClick={() => handleDeleteEvent(evt.id, evt.image_url)}
                       className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                       title="हटवा"
                     >
@@ -3155,6 +3825,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   onChange={(e) => setEditingEvent({ ...editingEvent, image_url: e.target.value })}
                   className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                {modalUploading && (
+                  <div className="mt-2 space-y-1">
+                    <div className="w-full bg-stone-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className="bg-saffron-500 h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${modalUploadProgress}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-saffron-600 font-bold">
+                      फोटो Supabase स्टोरेजवर अपलोड होत आहे ({modalUploadProgress}%)...
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
@@ -3392,6 +4075,33 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
 
               <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">कॅपशन (Short Caption)</label>
+                <input
+                  type="text"
+                  placeholder="उदा. आरती सोहळा २०२४"
+                  value={editingPhoto.caption || ''}
+                  onChange={(e) => setEditingPhoto({ ...editingPhoto, caption: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">संबंधित फोटो अल्बम (Album)</label>
+                <select
+                  value={editingPhoto.album_id || ''}
+                  onChange={(e) => setEditingPhoto({ ...editingPhoto, album_id: e.target.value || undefined })}
+                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                >
+                  <option value="">कोणताही अल्बम नाही (स्वतंत्र फोटो)</option>
+                  {photoAlbums.map((alb) => (
+                    <option key={alb.id} value={alb.id}>
+                      📁 {alb.title} ({alb.year || 'सर्व'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-xs font-bold text-stone-700 mb-1">छायाचित्र (Photo)</label>
                 <div className="flex items-center space-x-3 mb-2">
                   {editingPhoto.image_url && (
@@ -3415,6 +4125,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   onChange={(e) => setEditingPhoto({ ...editingPhoto, image_url: e.target.value })}
                   className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                {modalUploading && (
+                  <div className="mt-2 space-y-1">
+                    <div className="w-full bg-stone-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className="bg-saffron-500 h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${modalUploadProgress}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-saffron-600 font-bold">
+                      फोटो Supabase स्टोरेजवर अपलोड होत आहे ({modalUploadProgress}%)...
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
@@ -3506,6 +4229,166 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 <button
                   type="submit"
                   className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition"
+                >
+                  बदल जतन करा
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* =========================================================================
+          EDIT MODAL 5: PHOTO ALBUM
+          ========================================================================= */}
+      {editingAlbum && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 my-8 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-saffron-100 text-saffron-700 rounded-xl">
+                  <Folder className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-maroon-900">फोटो अल्बम संपादन</h3>
+                  <p className="text-xs text-stone-500">अल्बमचे शीर्षक, उत्सव व कव्हर फोटो बदला</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingAlbum(null)}
+                className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-xl transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateAlbum} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">अल्बमचे शीर्षक *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingAlbum.title}
+                  onChange={(e) => setEditingAlbum({ ...editingAlbum, title: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">संबंधित उत्सव / उपक्रम</label>
+                  <input
+                    type="text"
+                    value={editingAlbum.event_name || ''}
+                    placeholder="उदा. भव्य गरबा महोत्सव २०२४"
+                    onChange={(e) => setEditingAlbum({ ...editingAlbum, event_name: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">वर्ष (Year)</label>
+                  <input
+                    type="text"
+                    value={editingAlbum.year || ''}
+                    placeholder="उदा. २०२४"
+                    onChange={(e) => setEditingAlbum({ ...editingAlbum, year: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">श्रेणी (Category)</label>
+                  <select
+                    value={editingAlbum.category || 'other'}
+                    onChange={(e) =>
+                      setEditingAlbum({ ...editingAlbum, category: e.target.value as PhotoAlbum['category'] })
+                    }
+                    className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  >
+                    <option value="garba">गरबा महोत्सव</option>
+                    <option value="dahi-handi">दहीहंडी उत्सव</option>
+                    <option value="blood-donation">रक्तदान शिबिर</option>
+                    <option value="tree-plantation">वृक्षारोपण</option>
+                    <option value="community">सामूहिक सोहळे</option>
+                    <option value="vip">मान्यवर व सत्कार (VIP)</option>
+                    <option value="other">इतर उपक्रम</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">तारीख / काळ</label>
+                  <input
+                    type="text"
+                    value={editingAlbum.date || ''}
+                    placeholder="उदा. ऑक्टोबर २०२४"
+                    onChange={(e) => setEditingAlbum({ ...editingAlbum, date: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">वर्णन (Description)</label>
+                <textarea
+                  rows={2}
+                  value={editingAlbum.description || ''}
+                  onChange={(e) => setEditingAlbum({ ...editingAlbum, description: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:border-saffron-500 outline-none font-devanagari"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">कव्हर फोटो (Cover Photo)</label>
+                <div className="flex items-center space-x-3 mb-2">
+                  {editingAlbum.cover_image_url && (
+                    <img
+                      src={editingAlbum.cover_image_url}
+                      alt=""
+                      className="w-16 h-12 rounded-xl object-cover border border-stone-200"
+                    />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleEditAlbumFileChange}
+                    className="text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-saffron-50 file:text-saffron-700 hover:file:bg-saffron-100"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={editingAlbum.cover_image_url || ''}
+                  placeholder="किंवा कव्हर फोटो लिंक..."
+                  onChange={(e) => setEditingAlbum({ ...editingAlbum, cover_image_url: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                {modalUploading && (
+                  <div className="mt-2 space-y-1">
+                    <div className="w-full bg-stone-200 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className="bg-saffron-500 h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${modalUploadProgress}%` }}
+                      />
+                    </div>
+                    <div className="text-[10px] text-saffron-600 font-bold">
+                      फोटो Supabase स्टोरेजवर अपलोड होत आहे ({modalUploadProgress}%)...
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingAlbum(null)}
+                  className="px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 rounded-xl transition"
+                >
+                  रद्द करा
+                </button>
+                <button
+                  type="submit"
+                  disabled={modalUploading}
+                  className="bg-saffron-600 hover:bg-saffron-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition disabled:opacity-50"
                 >
                   बदल जतन करा
                 </button>

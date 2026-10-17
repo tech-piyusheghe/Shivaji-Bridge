@@ -9,6 +9,7 @@ import {
 } from './supabase';
 import {
   EventItem,
+  PhotoAlbum,
   GalleryImage,
   Announcement,
   CommitteeMember,
@@ -193,6 +194,81 @@ const DEFAULT_EVENTS: EventItem[] = [
     location: 'नागपूर',
     is_featured: true,
     published: true,
+    created_at: new Date().toISOString()
+  }
+];
+
+const DEFAULT_ALBUMS: PhotoAlbum[] = [
+  {
+    id: 'a0000000-0000-0000-0000-000000000001',
+    title: 'भव्य गरबा महोत्सव २०२४ (१७ वे वर्ष)',
+    event_name: 'भव्य गरबा महोत्सव',
+    event_id: 'evt-1',
+    date: 'ऑक्टोबर २०२४',
+    description: 'शारदीय नवरात्रोत्सवातील १७ व्या वर्षाचा विहंगम गरबा दांडिया रास व महाआरतीचे क्षणचित्रे.',
+    cover_image_url: '/images/garba.jpg',
+    category: 'garba',
+    year: '२०२४',
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'a0000000-0000-0000-0000-000000000002',
+    title: 'भव्य दहीहंडी उत्सव २०२४ (३ रे वर्ष)',
+    event_name: 'भव्य दहीहंडी उत्सव',
+    event_id: 'evt-2',
+    date: 'ऑगस्ट २०२४',
+    description: 'गोकुळाष्टमी निमित्त महाल चौक नागपूर येथील मानाची दहीहंडी, मानवी मनोरे व आतषबाजी.',
+    cover_image_url: '/images/dahihandi/dahihandi_manavi_manora.jpg',
+    category: 'dahi-handi',
+    year: '२०२४',
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'a0000000-0000-0000-0000-000000000003',
+    title: 'महारक्तदान शिबिर २०२४',
+    event_name: 'महारक्तदान शिबिर',
+    event_id: 'evt-3',
+    date: '१९ फेब्रुवारी २०२४',
+    description: 'शिवजयंती विशेष रक्तदान मोहीम — ५००+ बाटल्या संकलन व रक्तदात्यांचा सत्कार.',
+    cover_image_url: '/images/raktdan/raktdan_main.jpg',
+    category: 'blood-donation',
+    year: '२०२४',
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'a0000000-0000-0000-0000-000000000004',
+    title: 'सामूहिक विवाह सोहळा व विद्यार्थी सत्कार',
+    event_name: 'सामूहिक विवाह सोहळा',
+    event_id: 'evt-5',
+    date: 'फेब्रुवारी २०२४',
+    description: '१९ जोडप्यांचा सामूहिक विवाह सोहळा व गुणवंत विद्यार्थ्यांचा सत्कार क्षणचित्रे.',
+    cover_image_url: '/images/samuhik_sohla/samuhik_sohla_stage_team.jpeg',
+    category: 'community',
+    year: '२०२४',
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'a0000000-0000-0000-0000-000000000005',
+    title: 'हरित नागपूर वृक्षारोपण मोहीम',
+    event_name: 'हरित नागपूर वृक्षारोपण मोहीम',
+    event_id: 'evt-4',
+    date: 'जुलै २०२४',
+    description: 'नागपूर परिसर व टेकड्यांवर ५,००० देशी वृक्षांची लागवड व संवर्धन.',
+    cover_image_url: '/images/tree_plantation/tree_plantation_newspaper.jpeg',
+    category: 'tree-plantation',
+    year: '२०२४',
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 'a0000000-0000-0000-0000-000000000006',
+    title: 'मान्यवर व सत्कार सोहळे (VIP)',
+    event_name: 'इतर समाजोपयोगी उपक्रम',
+    event_id: 'evt-6',
+    date: '२०२४',
+    description: 'सामाजिक, राजकीय व सांस्कृतिक क्षेत्रातील मान्यवरांचे मार्गदर्शन व सत्कार.',
+    cover_image_url: '/images/vip/vip_visit_banner.jpeg',
+    category: 'vip',
+    year: '२०२४',
     created_at: new Date().toISOString()
   }
 ];
@@ -752,6 +828,7 @@ const DEFAULT_VOLUNTEERS: VolunteerApplication[] = [
 const STORAGE_KEYS = {
   SETTINGS: 'sb_settings',
   EVENTS: 'sb_events',
+  ALBUMS: 'sb_albums',
   GALLERY: 'sb_gallery',
   ANNOUNCEMENTS: 'sb_announcements',
   COMMITTEE: 'sb_committee',
@@ -784,6 +861,9 @@ function setLocal<T>(key: string, val: T): void {
 export function initializeStorage() {
   if (!localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
     setLocal(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.ALBUMS)) {
+    setLocal(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
   }
   if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
     setLocal(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS);
@@ -1048,6 +1128,87 @@ export const DataService = {
         await supabase.from('events').delete().eq('id', id);
       } catch (err) {
         console.warn('Supabase deleteEvent failed', err);
+      }
+    }
+    return true;
+  },
+
+  // Photo Albums
+  async getPhotoAlbums(): Promise<PhotoAlbum[]> {
+    if (isConfigured && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('photo_albums')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (!error && data && data.length > 0) {
+          setLocal(STORAGE_KEYS.ALBUMS, data);
+          return data as PhotoAlbum[];
+        }
+      } catch (err) {
+        console.warn('Supabase getPhotoAlbums failed, using local fallback', err);
+      }
+    }
+    return getLocal<PhotoAlbum[]>(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
+  },
+
+  async getPhotoAlbumById(id: string): Promise<PhotoAlbum | undefined> {
+    const albums = await this.getPhotoAlbums();
+    return albums.find((a) => a.id === id);
+  },
+
+  async addPhotoAlbum(album: Omit<PhotoAlbum, 'id' | 'created_at'>): Promise<PhotoAlbum> {
+    let createdAlbum: PhotoAlbum = {
+      ...album,
+      id: 'alb-' + Date.now(),
+      created_at: new Date().toISOString()
+    };
+
+    if (isConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.from('photo_albums').insert([album]).select().single();
+        if (!error && data) {
+          createdAlbum = data as PhotoAlbum;
+        }
+      } catch (err) {
+        console.warn('Supabase addPhotoAlbum failed', err);
+      }
+    }
+
+    const current = getLocal<PhotoAlbum[]>(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
+    setLocal(STORAGE_KEYS.ALBUMS, [createdAlbum, ...current]);
+    return createdAlbum;
+  },
+
+  async updatePhotoAlbum(id: string, updates: Partial<PhotoAlbum>): Promise<PhotoAlbum> {
+    const current = getLocal<PhotoAlbum[]>(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
+    const index = current.findIndex((a) => a.id === id);
+    if (index === -1) throw new Error('Photo album not found');
+
+    const updatedAlbum = { ...current[index], ...updates, updated_at: new Date().toISOString() };
+    current[index] = updatedAlbum;
+    setLocal(STORAGE_KEYS.ALBUMS, [...current]);
+
+    if (isConfigured && supabase) {
+      try {
+        await supabase.from('photo_albums').update(updates).eq('id', id);
+      } catch (err) {
+        console.warn('Supabase updatePhotoAlbum failed', err);
+      }
+    }
+    return updatedAlbum;
+  },
+
+  async deletePhotoAlbum(id: string): Promise<boolean> {
+    const current = getLocal<PhotoAlbum[]>(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
+    const updated = current.filter((a) => a.id !== id);
+    setLocal(STORAGE_KEYS.ALBUMS, updated);
+
+    if (isConfigured && supabase) {
+      try {
+        await supabase.from('photo_albums').delete().eq('id', id);
+      } catch (err) {
+        console.warn('Supabase deletePhotoAlbum failed', err);
       }
     }
     return true;
@@ -1469,7 +1630,15 @@ export const DataService = {
       }
       counts.events = events.length;
 
-      // 3. Gallery
+      // 3. Photo Albums
+      const albums = getLocal<PhotoAlbum[]>(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS);
+      for (const alb of albums) {
+        const { error: albErr } = await supabase.from('photo_albums').upsert(alb);
+        if (albErr) console.warn('Photo album sync warning:', albErr.message);
+      }
+      counts.photo_albums = albums.length;
+
+      // 4. Gallery
       const gallery = getLocal<GalleryImage[]>(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY);
       for (const img of gallery) {
         const { error: galErr } = await supabase.from('gallery_images').upsert(img);
@@ -1477,7 +1646,7 @@ export const DataService = {
       }
       counts.gallery = gallery.length;
 
-      // 4. Announcements
+      // 5. Announcements
       const announcements = getLocal<Announcement[]>(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
       for (const ann of announcements) {
         const { error: annErr } = await supabase.from('announcements').upsert(ann);
@@ -1485,7 +1654,7 @@ export const DataService = {
       }
       counts.announcements = announcements.length;
 
-      // 5. Committee
+      // 6. Committee
       const committee = getLocal<CommitteeMember[]>(STORAGE_KEYS.COMMITTEE, DEFAULT_COMMITTEE);
       for (const mem of committee) {
         const { error: comErr } = await supabase.from('committee_members').upsert(mem);
@@ -1513,6 +1682,7 @@ export const DataService = {
       organization: 'श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर',
       settings: getLocal(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS),
       events: getLocal(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS),
+      albums: getLocal(STORAGE_KEYS.ALBUMS, DEFAULT_ALBUMS),
       gallery: getLocal(STORAGE_KEYS.GALLERY, DEFAULT_GALLERY),
       announcements: getLocal(STORAGE_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS),
       committee: getLocal(STORAGE_KEYS.COMMITTEE, DEFAULT_COMMITTEE),
@@ -1528,6 +1698,7 @@ export const DataService = {
       }
       if (data.settings) setLocal(STORAGE_KEYS.SETTINGS, data.settings);
       if (data.events && Array.isArray(data.events)) setLocal(STORAGE_KEYS.EVENTS, data.events);
+      if (data.albums && Array.isArray(data.albums)) setLocal(STORAGE_KEYS.ALBUMS, data.albums);
       if (data.gallery && Array.isArray(data.gallery)) setLocal(STORAGE_KEYS.GALLERY, data.gallery);
       if (data.announcements && Array.isArray(data.announcements)) setLocal(STORAGE_KEYS.ANNOUNCEMENTS, data.announcements);
       if (data.committee && Array.isArray(data.committee)) setLocal(STORAGE_KEYS.COMMITTEE, data.committee);

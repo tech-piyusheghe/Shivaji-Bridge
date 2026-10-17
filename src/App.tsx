@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './context/AuthContext';
 import { DataService } from './services/dataService';
+import { subscribeToRealtimeChanges } from './services/supabase';
 import {
   EventItem,
+  PhotoAlbum,
   GalleryImage,
   Announcement,
   CommitteeMember,
@@ -39,6 +41,7 @@ export const App: React.FC = () => {
 
   // Core Data States
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [photoAlbums, setPhotoAlbums] = useState<PhotoAlbum[]>([]);
   const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [committee, setCommittee] = useState<CommitteeMember[]>([]);
@@ -64,11 +67,12 @@ export const App: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
 
-  // Fetch all data
+  // Fetch all data from Supabase backend
   const loadAllData = useCallback(async () => {
     try {
       const [
         fetchedEvents,
+        fetchedAlbums,
         fetchedGallery,
         fetchedAnnouncements,
         fetchedCommittee,
@@ -77,6 +81,7 @@ export const App: React.FC = () => {
         fetchedSettings
       ] = await Promise.all([
         DataService.getEvents(),
+        DataService.getPhotoAlbums(),
         DataService.getGalleryImages(),
         DataService.getAnnouncements(),
         DataService.getCommitteeMembers(),
@@ -86,6 +91,7 @@ export const App: React.FC = () => {
       ]);
 
       setEvents(fetchedEvents);
+      setPhotoAlbums(fetchedAlbums);
       setGalleryImages(fetchedGallery);
       setAnnouncements(fetchedAnnouncements);
       setCommittee(fetchedCommittee);
@@ -93,7 +99,7 @@ export const App: React.FC = () => {
       setContactMessages(fetchedContacts);
       setSettings(fetchedSettings);
     } catch (err) {
-      console.error('Error loading data:', err);
+      console.error('Error loading Supabase backend data:', err);
     } finally {
       setLoading(false);
     }
@@ -101,14 +107,24 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadAllData();
+
+    // Listen for local tab/storage events
     const handleDataUpdate = () => {
       loadAllData();
     };
     window.addEventListener('sb_data_updated', handleDataUpdate);
     window.addEventListener('storage', handleDataUpdate);
+
+    // Setup Supabase Realtime multi-device subscription
+    const unsubscribeRealtime = subscribeToRealtimeChanges((table) => {
+      console.log('Live realtime synchronization event received for:', table);
+      loadAllData();
+    });
+
     return () => {
       window.removeEventListener('sb_data_updated', handleDataUpdate);
       window.removeEventListener('storage', handleDataUpdate);
+      unsubscribeRealtime();
     };
   }, [loadAllData]);
 
@@ -135,7 +151,7 @@ export const App: React.FC = () => {
         <div className="mt-4 text-sm font-bold text-maroon-900 font-devanagari">
           श्री छत्रपती शिवाजी ब्रिगेड, नागपूर...
         </div>
-        <div className="mt-1 text-xs text-saffron-600">लोड होत आहे...</div>
+        <div className="mt-1 text-xs text-saffron-600">डेटा लोड होत आहे...</div>
       </div>
     );
   }
@@ -153,6 +169,7 @@ export const App: React.FC = () => {
         return (
           <GalleryPage
             images={galleryImages}
+            albums={photoAlbums}
             onOpenLightbox={(img) => setActiveLightboxImage(img)}
             onNavigate={handleNavigate}
           />
@@ -186,6 +203,7 @@ export const App: React.FC = () => {
         return (
           <AdminDashboardPage
             events={events}
+            photoAlbums={photoAlbums}
             galleryImages={galleryImages}
             announcements={announcements}
             committee={committee}

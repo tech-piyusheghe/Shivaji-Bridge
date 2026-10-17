@@ -6,20 +6,38 @@ export interface EventItem {
   category_label: string;
   tradition_years?: string;
   year: string;
-  image_url: string;
+  image_url: string; // cover image
   gallery_images?: string[];
   short_desc: string;
   full_desc: string;
   date_text: string;
   location: string;
+  status?: 'published' | 'draft' | 'archived' | 'upcoming';
   is_featured: boolean;
   published: boolean;
   created_at: string;
+  updated_at?: string;
+}
+
+export interface PhotoAlbum {
+  id: string;
+  title: string;
+  event_name?: string;
+  event_id?: string;
+  date?: string;
+  description?: string;
+  cover_image_url?: string;
+  category?: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'vip' | 'other';
+  year?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
 export interface GalleryImage {
   id: string;
+  album_id?: string;
   title: string;
+  caption?: string;
   category: 'garba' | 'dahi-handi' | 'blood-donation' | 'tree-plantation' | 'community' | 'vip' | 'other';
   category_label: string;
   year: string;
@@ -28,6 +46,13 @@ export interface GalleryImage {
   event_id?: string;
   is_featured?: boolean;
   order_index?: number;
+  created_at: string;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  role: 'super_admin' | 'admin';
   created_at: string;
 }
 
