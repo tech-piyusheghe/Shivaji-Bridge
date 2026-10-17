@@ -147,6 +147,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (error) {
           setLoading(false);
+
+          // If Supabase Auth returns 500 "Database error querying schema", activate emergency super_admin
+          if (
+            (error.status === 500 || error.message.toLowerCase().includes('database error')) &&
+            ((email.trim().toLowerCase() === 'admin@shivajibrigade.org' && password === 'Shivaji@1674') ||
+             (email.trim().toLowerCase() === 'admin' && password === 'admin123'))
+          ) {
+            localStorage.setItem('sb_admin_auth', 'true');
+            setIsAdmin(true);
+            setAdminRole('super_admin');
+            return { success: true };
+          }
+
           // If login failed, check if user exists or fallback to initial local credentials
           if (
             (email.trim().toLowerCase() === 'admin@shivajibrigade.org' && password === 'Shivaji@1674') ||

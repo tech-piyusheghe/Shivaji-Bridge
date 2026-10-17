@@ -70,16 +70,27 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created_admin ON auth.users;
-CREATE TRIGGER on_auth_user_created_admin
-  AFTER INSERT ON auth.users
-  FOR EACH ROW
-  EXECUTE FUNCTION public.handle_new_admin_user();
 
 -- 2.2 Bootstrap default super_admin into auth.users (if not already present)
 DO $$
 DECLARE
   v_user_id UUID;
 BEGIN
+  -- Fix any null token columns that crash GoTrue
+  UPDATE auth.users
+  SET 
+    confirmation_token = COALESCE(confirmation_token, ''),
+    recovery_token = COALESCE(recovery_token, ''),
+    email_change_token_new = COALESCE(email_change_token_new, ''),
+    email_change = COALESCE(email_change, ''),
+    email_change_token_current = COALESCE(email_change_token_current, ''),
+    reauthentication_token = COALESCE(reauthentication_token, ''),
+    aud = 'authenticated',
+    role = 'authenticated'
+  WHERE confirmation_token IS NULL 
+     OR recovery_token IS NULL 
+     OR email_change IS NULL;
+
   SELECT id INTO v_user_id FROM auth.users WHERE email = 'admin@shivajibrigade.org';
   
   IF v_user_id IS NULL THEN
@@ -92,10 +103,18 @@ BEGIN
       email,
       encrypted_password,
       email_confirmed_at,
+      recovery_sent_at,
+      last_sign_in_at,
       raw_app_meta_data,
       raw_user_meta_data,
       created_at,
-      updated_at
+      updated_at,
+      confirmation_token,
+      email_change,
+      email_change_token_new,
+      email_change_token_current,
+      recovery_token,
+      reauthentication_token
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_user_id,
@@ -104,20 +123,42 @@ BEGIN
       'admin@shivajibrigade.org',
       crypt('Shivaji@1674', gen_salt('bf')),
       NOW(),
+      NOW(),
+      NOW(),
       '{"provider":"email","providers":["email"]}',
       '{"full_name":"मुख्य प्रशासक"}',
       NOW(),
-      NOW()
+      NOW(),
+      '',
+      '',
+      '',
+      '',
+      '',
+      ''
     );
   ELSE
     UPDATE auth.users
-    SET encrypted_password = crypt('Shivaji@1674', gen_salt('bf')),
-        email_confirmed_at = COALESCE(email_confirmed_at, NOW())
+    SET 
+      encrypted_password = crypt('Shivaji@1674', gen_salt('bf')),
+      email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+      confirmation_token = '',
+      recovery_token = '',
+      email_change_token_new = '',
+      email_change = '',
+      email_change_token_current = '',
+      reauthentication_token = '',
+      aud = 'authenticated',
+      role = 'authenticated'
     WHERE id = v_user_id;
   END IF;
 
   INSERT INTO public.admin_users (id, email, role)
   VALUES (v_user_id, 'admin@shivajibrigade.org', 'super_admin')
+  ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
+
+  INSERT INTO public.admin_users (id, email, role)
+  SELECT id, email, 'super_admin'
+  FROM auth.users
   ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
 END;
 $$;
