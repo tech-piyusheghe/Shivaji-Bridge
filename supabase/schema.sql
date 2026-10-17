@@ -62,6 +62,53 @@ CREATE TRIGGER on_auth_user_created_admin
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_new_admin_user();
 
+-- 2.2 Bootstrap default super_admin into auth.users (if not already present)
+DO $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  SELECT id INTO v_user_id FROM auth.users WHERE email = 'admin@shivajibrigade.org';
+  
+  IF v_user_id IS NULL THEN
+    v_user_id := gen_random_uuid();
+    INSERT INTO auth.users (
+      instance_id,
+      id,
+      aud,
+      role,
+      email,
+      encrypted_password,
+      email_confirmed_at,
+      raw_app_meta_data,
+      raw_user_meta_data,
+      created_at,
+      updated_at
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000000',
+      v_user_id,
+      'authenticated',
+      'authenticated',
+      'admin@shivajibrigade.org',
+      crypt('Shivaji@1674', gen_salt('bf')),
+      NOW(),
+      '{"provider":"email","providers":["email"]}',
+      '{"full_name":"मुख्य प्रशासक"}',
+      NOW(),
+      NOW()
+    );
+  ELSE
+    UPDATE auth.users
+    SET encrypted_password = crypt('Shivaji@1674', gen_salt('bf')),
+        email_confirmed_at = COALESCE(email_confirmed_at, NOW())
+    WHERE id = v_user_id;
+  END IF;
+
+  INSERT INTO public.admin_users (id, email, role)
+  VALUES (v_user_id, 'admin@shivajibrigade.org', 'super_admin')
+  ON CONFLICT (id) DO UPDATE SET role = 'super_admin';
+END;
+$$;
+
 -- =========================================================================
 -- 3. CONTENT TABLES
 -- =========================================================================
