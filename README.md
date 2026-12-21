@@ -1,136 +1,69 @@
-# श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर
-## अधिकृत मोबाईल-फर्स्ट संकेतस्थळ (Official Mobile-First Full-Stack Website)
+# Shree Chhatrapati Shivaji Brigade Samajsevi Sanghatana, Nagpur
 
-> **घोषवाक्य:** “समाजसेवा, संस्कृती, एकता आणि जनकल्याण!”  
-> **अंतिम ध्येय:** “स्वराज्याच्या प्रेरणेतून, समाजसेवेच्या वाटेवर!”
+Complete Full-Stack Web Platform consisting of three independent, connected applications backed by Supabase:
 
----
-
-## 🚩 वैशिष्ट्ये व रचना (Key Features)
-
-1. **छत्रपती शिवाजी महाराज व गडकोट प्रेरणादायी थीम:**
-   - भगवा नारंगी (`#EA580C`, `#F97316`), सोनेरी (`#F59E0B`), गडद मरून (`#4A0B0B`) आणि शुभ्र पांढरा.
-   - देवनागरी मराठी टायपोग्राफी (`Mukta`, `Noto Sans Devanagari`).
-   - छत्रपती शिवाजी महाराज राजमुद्रा बोधचिन्ह व गडकिल्ले प्रेरणादायी बॅनर.
-
-2. **मोबाईल-फर्स्ट डॅशबोर्ड व नेव्हिगेशन:**
-   - मोबाईल स्क्रीनवर तळाशी (Bottom Bar) अंगठ्याने चालणारे जलद नेव्हिगेशन (मुख्य, उपक्रम, गॅलरी, जोडा, संपर्क).
-   - हॅम्पर मेनू (Drawer menu) आणि डेस्कटॉपसाठी संपूर्ण नेव्हिगेशन बार.
-
-3. **६ प्रमुख उपक्रम कार्ड्स (Main Activity Cards with 'अधिक वाचा'):**
-   - 🌟 **भव्य गरबा महोत्सव — १७ वर्षांची परंपरा** (शारदीय नवरात्र, रेशीमबाग मैदान).
-   - 🌟 **भव्य दहीहंडी उत्सव — ३ वर्षांची परंपरा** (गोकुळाष्टमी, महाल चौक).
-   - 🩸 **महारक्तदान शिबिर** (शिवजयंती विशेष, ५००+ बाटल्या संकलन).
-   - 🌳 **हरित नागपूर वृक्षारोपण मोहीम** (५,०००+ देशी झाडांची लागवड).
-   - 🎓 **सामूहिक सोहळे व विद्यार्थी सत्कार** (मोफत शैक्षणिक किट व शिष्यवृत्ती).
-   - 🤝 **इतर समाजोपयोगी जनकल्याण उपक्रम** (आपत्ती निवारण, वैद्यकीय मदत).
-
-4. **अस्सल फोटो गॅलरी (Photo Gallery):**
-   - वर्षानिहाय फिल्टर्स (२०२४, २०२३, २०२२, २०२१, सर्व वर्षे).
-   - श्रेणीनुसार फिल्टर्स (गरबा, दहीहंडी, रक्तदान, वृक्षारोपण, सामूहिक सोहळे, इतर).
-   - झटपट शोध (Search bar) सुविधा.
-   - फुल-स्क्रीन लाईटबॉक्स (Full-screen Lightbox) व स्पष्टीकरण (Captions).
-   - **प्रशासकांसाठी थेट फोटो अपलोडर (Photo Uploader):** युझर आपल्या फोन किंवा कम्प्युटरवरून एका क्लिकमध्ये फोटो अपलोड करू शकतात.
-
-5. **११+ कार्यरत पेजेस (All Working Pages):**
-   - `मुख्यपृष्ठ` (Home)
-   - `आमच्याबद्दल` (About Us)
-   - `उत्सव आणि कार्यक्रम` (Festivals & Events)
-   - `समाजसेवा` (Social Work)
-   - `फोटो गॅलरी` (Photo Gallery)
-   - `आगामी कार्यक्रम` (Upcoming Events)
-   - `आमची टीम` (Our Committee & Team)
-   - `आमचा प्रवास` (Our 17-Year Journey & Milestones)
-   - `आमच्याशी संपर्क साधा` (Contact Us Form)
-   - `आमच्याशी जोडा` (Volunteer Registration Form)
-   - `प्रशासक लॉगिन` (Admin Login)
-   - `प्रशासक डॅशबोर्ड` (Admin Dashboard)
-
-6. **पूर्णतः कार्यरत फॉर्म्स (Working Forms):**
-   - **स्वयंसेवक नोंदणी अर्ज:** नाव, वय, रक्तगट, मोबाईल, पत्ता, आवडीचे कार्यक्षेत्र, थेट डेटाबेस सेव्ह.
-   - **संपर्क अर्ज:** थेट संदेश पाठवणे, फोन व पत्ता माहिती.
-
-7. **सुरक्षित ऍडमिन पॅनेल (Admin Dashboard):**
-   - फोटो अपलोड, कॅटेगरी, वर्ष, डिलीट व संपादन.
-   - उपक्रम जोडणे, संपादित करणे व हटवणे.
-   - प्राप्त स्वयंसेवक अर्जांची पडताळणी व स्टेटस अपडेट (Pending, Contacted, Approved).
-   - नागरिकांचे संपर्क संदेश वाचणे व व्यवस्थापन.
-   - वेबसाइट माहिती, फोन नंबर, पत्ता अपडेट करणे.
+```text
+.
+├── frontend/                     # Existing Public Website (Vite + React, Port 5173)
+├── admin/                        # Separate Admin Dashboard (Vite + React, Port 5174)
+├── backend/                      # Express.js REST API Server (Node.js, Port 5000)
+├── supabase/                     # PostgreSQL Migrations, RLS Policies, Storage & Seed SQL
+├── FRONTEND_ANALYSIS.md          # Complete inspection of public website components & assets
+└── FRONTEND_BACKEND_MAPPING.md   # Component ↔ Table ↔ API ↔ Storage ↔ Admin mapping
+```
 
 ---
 
-## 🛠️ तंत्रज्ञान स्टॅक (Tech Stack)
+## 1. Supabase Setup (Required Before First Run)
 
-- **Frontend:** React 19, TypeScript, Tailwind CSS, Lucide Icons.
-- **Build Tool:** Vite.
-- **Backend & Database:** Supabase (PostgreSQL), Supabase Storage.
-- **Offline / Local Mode:** सुरक्षित LocalStorage ऑटो-सिंक फॉलबॅक (Supabase की नसली तरी संकेतस्थळ १००% कार्यरत राहते).
-
----
-
-## 🚀 चालवण्याच्या सूचना (How to Run Locally)
-
-1. **डिपेंडन्सी इन्स्टॉल करा:**
-   ```bash
-   npm install
-   ```
-
-2. **डेव्हलपमेंट सर्व्हर सुरू करा:**
-   ```bash
-   npm run dev
-   ```
-   ब्राउझरमध्ये उघडा: `http://localhost:5173/`
-
-3. **प्रॉडक्शन बिल्ड तयार करा:**
-   ```bash
-   npm run build
+1. Open your Supabase project (`https://vgcbhcwmyzcwqpfxskml.supabase.co`) → **SQL Editor**.
+2. Execute in order:
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_rls_and_storage.sql`
+   - `supabase/seed.sql`
+3. Verify **Project Settings → API** keys:
+   - Update `frontend/.env`, `admin/.env`, and `backend/.env` with your verified Publishable/`anon` key if needed.
+   - Add your private **Service Role / Secret Key** to `backend/.env` (`SUPABASE_SECRET_KEY=...`). Never expose it in `frontend/` or `admin/`.
+4. Create your first Admin User in **Authentication → Users**, copy their UUID, and register them in `public.admin_profiles`:
+   ```sql
+   INSERT INTO public.admin_profiles (id, email, full_name, role, is_active)
+   VALUES ('<AUTH_USER_UUID>', '<ADMIN_EMAIL>', 'Chief Administrator', 'super_admin', true);
    ```
 
 ---
 
-## 🔐 ऍडमिन लॉगिन क्रेडेंशियल्स (Admin Credentials)
+## 2. Running All Three Applications Independently
 
-वेबसाइटवर **लॉगिन / प्रशासक पॅनेल** वर जा:
-- **ईमेल:** `admin@shivajibrigade.org`
-- **पासवर्ड:** `Shivaji@1674`  
-*(किंवा फॉर्मखालील 'क्रेडेंशियल्स आपोआप भरा' बटनावर क्लिक करा)*
+### Terminal 1 — Backend API (Port 5000)
+```bash
+cd backend
+npm install
+npm start
+```
+Verify: `http://localhost:5000/api/health`
 
----
+### Terminal 2 — Public Website Frontend (Port 5173)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open: `http://localhost:5173`
 
-## 🗄️ Supabase डेटाबेस सेटअप (Supabase Configuration)
-
-1. [Supabase](https://supabase.com) वर मोफत प्रोजेक्ट तयार करा.
-2. Supabase डॅशबोर्डमध्ये **SQL Editor** उघडा.
-3. `supabase/schema.sql` मधील संपूर्ण कोड पेस्ट करून **Run** करा.
-4. `.env.example` फाईल कॉपी करून `.env` तयार करा आणि आपल्या प्रोजेक्टच्या की प्रविष्ट करा:
-   ```env
-   VITE_SUPABASE_URL=https://your-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key-here
-   ```
-5. ऍप्लिकेशन रिस्टार्ट करा. सर्व डेटा थेट Supabase PostgreSQL शी जोडला जाईल.
-
----
-
-## 📸 फोटो कसे ॲड करावेत? (How to Add Photos)
-
-वापरकर्त्याने नमूद केल्यानुसार: *"photos mai add krunga aap bas website banaakr do"*
-संकेतस्थळामध्ये फोटो जोडण्याचे २ सोपे मार्ग उपलब्ध आहेत:
-
-1. **ऍडमिन पॅनेलमधून (सर्वात सोपा):**
-   - `प्रशासक लॉगिन` करा (`admin@shivajibrigade.org` / `Shivaji@1674`).
-   - `फोटो गॅलरी व्यवस्थापन` टॅबवर जा.
-   - मोबाईल किंवा कम्प्युटरवरून फोटो सिलेक्ट करा.
-   - शीर्षक (उदा. "गरबा महाआरती २०२४"), उत्सव प्रकार आणि वर्ष निवडून **"गॅलरीमध्ये जोडा"** बटनावर क्लिक करा.
-   - फोटो तात्काळ मुख्य गॅलरीमध्ये लाईव्ह दिसेल!
-
-2. **थेट फोल्डरमध्ये टाकून (Developer Method):**
-   - आपल्या फोटोंना `public/images/` फोल्डरमध्ये सेव्ह करा.
+### Terminal 3 — Separate Admin Dashboard (Port 5174)
+```bash
+cd admin
+npm install
+npm run dev -- --port 5174
+```
+Open: `http://localhost:5174`
 
 ---
 
-🚩 **श्री छत्रपती शिवाजी ब्रिगेड समाजसेवी संघटना, नागपूर**
-#   S h i v a j i - B r i d g e  
- #   S h i v a j i - B r i d g e  
- #   S h i v a j i - B r i d g e  
- #   S h i v a j i - B r i d g e  
- 
+## 3. Architecture & Features Summary
+
+- **Database Tables:** `admin_profiles`, `organization_settings`, `events`, `gallery`, `photo_albums`, `activities`, `team_members`, `announcements`, `contact_messages`, `volunteer_applications`.
+- **Storage Bucket:** `brigade-media` (public-read, admin-only write/update/delete; folders: `events/`, `gallery/`, `activities/`, `team/`, `organization/`).
+- **Security:** Supabase Auth + server-side `requireAdmin` JWT & `admin_profiles` check + PostgreSQL RLS + `express-rate-limit` + CORS restricted to `FRONTEND_URL` & `ADMIN_URL`.
+- **Realtime Sync:** Public website updates automatically via Supabase Realtime (`postgres_changes`) whenever an admin creates, edits, publishes/unpublishes, or deletes content.
+- **Deployment:** Deploy `backend/` on Render/Railway/Fly.io, `frontend/` on Vercel/Netlify (`VITE_API_BASE_URL` pointing to deployed backend), and `admin/` as a separate Vercel/Netlify site (`VITE_API_BASE_URL` pointing to deployed backend, `ADMIN_URL` added to backend CORS).
